@@ -1,0 +1,18 @@
+# secrets
+.env
+.env.*
+!.env.example
+# private answer key: keep OUTSIDE git until the blind baseline is done
+.answer-key/
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+# node
+node_modules/
+.next/
+# misc
+.DS_Store
+*.log
