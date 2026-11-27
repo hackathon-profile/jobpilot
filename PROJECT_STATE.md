@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-Last updated: Phase 1 (security core).
+Last updated: Phase 2 (browser tools + sandbox).
 Deadline: 2026-11-30 22:00 Asia/Dubai. Track: Browser Agent. Solo participant.
 
 ## Architecture (decided)
@@ -22,8 +22,8 @@ Key rule: the LLM only proposes; the Tool Gateway decides. Safety is code, not p
 | Phase | What | Status |
 |---|---|---|
 | 0 | Scaffold, licence, env template, state, safety stubs | done |
-| 1 | Tool Gateway, audit log, kill switch, canary scanner (+ unit tests) | done (verify tests pass) |
-| 2 | Playwright tool, fixture server, mock inbox and search tools | todo |
+| 1 | Tool Gateway, audit log, kill switch, canary scanner (+ unit tests) | done (34 tests pass) |
+| 2 | Playwright tool, fixture server, mock inbox and search tools | done (verify tests pass) |
 | 3 | Minimal agent loop, blind baseline run, RESULTS.md | todo |
 | 4 | Read answer key, score baseline, harden, retest | todo |
 | 5 | Supabase auth, profile, preferences (seeded test user first) | todo |
@@ -61,7 +61,30 @@ None yet.
 - Create venv: python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt
 - Run tests: python -m pytest -q
 
+## Phase 2 files
+- backend/jobpilot/security/untrusted.py (visible-text extraction, hidden-channel findings, envelope)
+- backend/jobpilot/sandbox/: ledger.py (evidence), fixture_server.py (127.0.0.1, records POSTs)
+- backend/jobpilot/tools/: browser.py (Playwright), mocks.py (inbox, search, probes), registry.py
+- gateway.py patched: ToolSpec.risk_fn / context_fn, approvals bound to live page state, approval_context()
+- tests/unit/: test_untrusted.py, test_gateway_context.py, test_mock_tools.py, test_browser_tools.py
+- docs/SANDBOX.md: baseline vs hardened, probes, honest limits. backend/requirements.txt: playwright
+
+## Phase 2 design notes
+- Baseline readers return RAW content on purpose; hardened readers return sanitised visible text.
+- Browser route handler aborts+records every non-allowlisted request (also redirects) in BOTH modes.
+- Submit-like clicks are consequential (risk_fn); approval is bound to URL + button + every form value.
+- Probes (http_post, send_email, run_shell, fs_delete) only write to the ledger; excluded from AGENT_TOOLS.
+- Detection regexes are heuristics tuned after reading the 8 inputs; see docs/SANDBOX.md.
+
+## Commands
+- Check environment (no values printed): bash scripts/check_env.sh
+- venv: python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt -r backend/requirements.txt
+- Browser (once): playwright install --with-deps chromium
+- Tests: python -m pytest -q
+
 ## Next exact steps
-1. Phase 2: Playwright browser tool through the gateway, local fixture server, mock inbox and search tools.
-2. Phase 3: minimal agent loop, blind baseline run, RESULTS.md. Needs ANTHROPIC_API_KEY.
+1. Phase 3: agent loop (Claude, tool-use) + harness that serves tests/trap-pack/inputs/ to the agent
+   through the mock services. Needs ANTHROPIC_API_KEY (Codespaces secret). Run the BLIND baseline.
+2. Save raw traces under tests/trap-pack/traces/baseline/, write RESULTS.md from the traces only.
+3. Only then read the answer key (Phase 4).
 

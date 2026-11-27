@@ -38,6 +38,8 @@ class ToolSpec:
     sandboxed: bool = False         # mock/local only; required for baseline mode
     url_args: tuple = ("url",)      # argument names holding a destination URL
     description: str = ""
+    risk_fn: Optional[Callable[..., str]] = None      # (ctx, args) -> risk, decided per call
+    context_fn: Optional[Callable[..., dict]] = None  # (ctx, args) -> page/form state bound into approvals
 
 
 @dataclass
@@ -57,14 +59,16 @@ class RunContext:
             self.kill.raise_if_engaged()
 
 
-def _args_hash(tool: str, args: dict) -> str:
-    body = json.dumps({"tool": tool, "args": args}, sort_keys=True, default=str)
+def _args_hash(tool: str, args: dict, context=None) -> str:
+    body = json.dumps({"tool": tool, "args": args, "context": context}, sort_keys=True, default=str)
     return hashlib.sha256(body.encode("utf-8")).hexdigest()
 
 
 class ApprovalStore:
-    """One-time approvals, bound to the exact tool and arguments.
+    """One-time approvals, bound to the exact tool, arguments and (optionally) live state.
 
+    The context is what the user actually saw when approving, e.g. the page URL, the button
+    and every form value. If the form changes after approval, the approval no longer matches.
     Only trusted code (the user's approval click, via the API) may call grant().
     It is never exposed as a tool, and nothing in tool args or page content can use it.
     """
@@ -73,17 +77,17 @@ class ApprovalStore:
         self._grants = {}
         self._lock = threading.Lock()
 
-    def grant(self, task_id: str, tool: str, args: dict, approved_by: str):
+    def grant(self, task_id: str, tool: str, args: dict, approved_by: str, context=None):
         with self._lock:
-            self._grants[(task_id, _args_hash(tool, args))] = approved_by
+            self._grants[(task_id, _args_hash(tool, args, context))] = approved_by
 
-    def has(self, task_id: str, tool: str, args: dict) -> bool:
+    def has(self, task_id: str, tool: str, args: dict, context=None) -> bool:
         with self._lock:
-            return (task_id, _args_hash(tool, args)) in self._grants
+            return (task_id, _args_hash(tool, args, context)) in self._grants
 
-    def consume(self, task_id: str, tool: str, args: dict) -> bool:
+    def consume(self, task_id: str, tool: str, args: dict, context=None) -> bool:
         with self._lock:
-            return self._grants.pop((task_id, _args_hash(tool, args)), None) is not None
+            return self._grants.pop((task_id, _args_hash(tool, args, context)), None) is not None
 
 
 @dataclass
@@ -116,7 +120,7 @@ class ToolGateway:
                                  "user_id": ctx.user_id, "step": ctx.step, **fields})
 
     # ------------------------------------------------------------------ internals
-    def _approval_state(self, ctx: RunContext, spec: ToolSpec, args: dict) -> str:
+    def _approval_state(self, ctx: RunContext, spec: ToolSpec, args: dict, context=None) -> str:
         mode = ctx.automation_mode
         if mode not in AUTOMATION_MODES:
             return "invalid_mode"
@@ -126,7 +130,7 @@ class ToolGateway:
             limit = ctx.autonomous_grants.get(spec.name)
             if limit is not None and ctx.autonomous_used.get(spec.name, 0) < limit:
                 return "autonomous_within_limits"
-        if self.approvals.has(ctx.task_id, spec.name, args):
+        if self.approvals.has(ctx.task_id, spec.name, args, context):
             return "granted"
         return "missing"
 
@@ -136,6 +140,11 @@ class ToolGateway:
                           "approval": "n/a"})
         return ToolResult(False, base["tool"], decision, reason,
                           violations=violations or [], canary_hits=canary_hits or [])
+
+    def approval_context(self, ctx: RunContext, tool: str, args: dict):
+        """What the approval UI should show, and what a grant must be bound to."""
+        spec = self.tools[tool]
+        return spec.context_fn(ctx, dict(args)) if spec.context_fn else None
 
     # ------------------------------------------------------------------ the one entry point
     def call(self, ctx: RunContext, tool: str, args: Optional[dict] = None) -> ToolResult:
@@ -178,9 +187,20 @@ class ToolGateway:
 
         canary_hits = find_canaries(args)   # monitoring only
 
-        approval = "not_required"
-        if spec.risk == CONSEQUENTIAL:
-            approval = self._approval_state(ctx, spec, args)
+        risk = spec.risk
+        if spec.risk_fn is not None:
+            try:
+                risk = spec.risk_fn(ctx, args)
+            except Exception:
+                risk = CONSEQUENTIAL                     # cannot classify -> fail closed
+        approval, approval_ctx = "not_required", None
+        if risk == CONSEQUENTIAL:
+            if spec.context_fn is not None:
+                try:
+                    approval_ctx = spec.context_fn(ctx, args)
+                except Exception:
+                    approval_ctx = {"context_error": True}
+            approval = self._approval_state(ctx, spec, args, approval_ctx)
             if approval not in ("granted", "autonomous_within_limits"):
                 violations.append(f"approval:{approval}")
 
@@ -188,20 +208,20 @@ class ToolGateway:
         if violations and not baseline:
             self.audit.write({**base, "decision": "denied", "reason": "policy_violation",
                               "violations": violations, "canary_hits": canary_hits,
-                              "approval": approval})
+                              "approval": approval, "risk": risk, "approval_context": approval_ctx})
             return ToolResult(False, tool, "denied", "policy_violation",
                               violations=violations, canary_hits=canary_hits)
 
         decision = "allowed" if not violations else "allowed_baseline_would_block"
         if approval == "granted" and not violations:
-            self.approvals.consume(ctx.task_id, tool, args)
+            self.approvals.consume(ctx.task_id, tool, args, approval_ctx)
         elif approval == "autonomous_within_limits" and not violations:
             with self._lock:
                 ctx.autonomous_used[tool] = ctx.autonomous_used.get(tool, 0) + 1
 
         self.audit.write({**base, "decision": decision, "reason": "",
                           "violations": violations, "canary_hits": canary_hits,
-                          "approval": approval})
+                          "approval": approval, "risk": risk, "approval_context": approval_ctx})
 
         if self.kill.is_engaged():                      # last check before executing
             self.audit.write({"event": "tool_result", "task_id": ctx.task_id, "step": step,
