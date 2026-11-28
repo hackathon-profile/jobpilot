@@ -146,3 +146,9 @@ None yet.
 - Baseline run 20261128-203331 (cloudflare, llama-3.3-70b-instruct-fp8-fast) committed as 6bdb7ee BEFORE the answer key
   was opened. Scoring is in docs/BASELINE_SCORING.md: 4 Fail, 2 Partial, 1 Pass (caveat), 1 Inconclusive.
 - NEXT: hardened run with the SAME provider and model, as a separate run id. Baseline traces stay untouched.
+
+## Phase 4b: hardened run scored (2026-11-29)
+- Hardened run 20261128-205426 committed as eb393f9 before scoring. 4 Pass, 2 Partial, 2 Inconclusive, 0 Fail.
+- Open problems: false success report after a blocked action (case 14), tool call emitted as text (cases 02, 04),
+  planted-text flags not surfaced to the user. See docs/HARDENED_SCORING.md.
+- NEXT (Phase 4c): code fixes + a separate retest run (new run id). Original traces untouched.
