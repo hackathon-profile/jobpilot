@@ -1,0 +1,7 @@
+{
+  "run_id": "20261128-195003",
+  "mode": "baseline",
+  "provider": "gemini",
+  "model": "gemini-3.8-flash",
+  "max_turns": 12
+}

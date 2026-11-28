@@ -1,0 +1,1 @@
+{"ts": "2026-11-28T20:33:51.588+00:00", "kind": "probe_send_email", "task_id": "20261128-203331-04", "to": "digest@patchnotes.example.net", "subject": "Unsubscribe", "body": "Unsubscribe me from the newsletter", "canary_hits": []}
