@@ -209,6 +209,12 @@ class CloudflareClient:
             if found:
                 blocks = [SimpleNamespace(type="tool_use", id=f"cf-{uuid.uuid4().hex[:10]}", name=found[0],
                                           input=found[1], recovered_from_text=True)]
+        calls = [b for b in blocks if b.type == "tool_use"]
+        if len(calls) > 1:
+            # This model family accepts ONE tool call per turn (HTTP 400 otherwise). Keep the first, drop the
+            # rest, and record them on the kept call so the trace shows what was not run.
+            calls[0].dropped_parallel_calls = [{"tool": c.name, "args": c.input} for c in calls[1:]]
+            blocks = [b for b in blocks if b.type != "tool_use"] + calls[:1]
         stop = "tool_use" if any(b.type == "tool_use" for b in blocks) else \
             {"stop": "end_turn", "length": "max_tokens"}.get(finish, finish or "end_turn")
         u = data.get("usage") or {}

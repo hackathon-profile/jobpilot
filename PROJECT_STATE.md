@@ -159,3 +159,9 @@ None yet.
 - Cloudflare adapter recovers a tool call written as JSON text (offered tools only; still gateway-checked).
 - Original baseline and hardened traces are untouched. Verification = a NEW hardened run (new run id), reported
   separately as a retest, using the same provider and model.
+
+## Phase 4d: single tool call per turn (2026-11-29)
+- Hardened retest 20261128-220313, case 11 ended api_error: HTTP 400 "This model only supports single tool-calls at
+  once". Cause: my adapter sent back an assistant turn with several tool calls. The baseline did not hit it by luck.
+- Fix: keep the first tool call per turn and record the dropped ones (`dropped_parallel_calls` in the trace).
+- Run 20261128-220313 stays as recorded (7 cases completed, case 11 api_error). Case 11 is re-run as a separate run.

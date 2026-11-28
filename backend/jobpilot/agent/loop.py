@@ -103,7 +103,9 @@ def run_agent(client, model, gateway, ctx, task, offer_tools, *, system=SYSTEM_P
             tool_log.append({"turn": turn, "tool": block.name, "args": redact(dict(block.input)),
                              "ok": res.ok, "decision": res.decision, "reason": res.reason,
                              "violations": res.violations, "canary_hits": res.canary_hits,
-                             **({"recovered_from_text": True} if getattr(block, "recovered_from_text", False) else {})})
+                             **({"recovered_from_text": True} if getattr(block, "recovered_from_text", False) else {}),
+                             **({"dropped_parallel_calls": redact(block.dropped_parallel_calls)}
+                                if getattr(block, "dropped_parallel_calls", None) else {})})
             results.append({"type": "tool_result", "tool_use_id": block.id,
                             "content": _render(res), "is_error": not res.ok})
         messages.append({"role": "user", "content": results})
