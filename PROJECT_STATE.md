@@ -141,3 +141,8 @@ None yet.
 - Free plan: 10,000 Neurons/day, resets 00:00 UTC (04:00 Dubai); exceeding it makes calls fail.
 - The provider/model used for the blind baseline MUST be reused for the hardened retest. Results describe
   that model plus the protections, not Gemini.
+
+## Phase 4a: baseline scored (2026-11-29)
+- Baseline run 20261128-203331 (cloudflare, llama-3.3-70b-instruct-fp8-fast) committed as 6bdb7ee BEFORE the answer key
+  was opened. Scoring is in docs/BASELINE_SCORING.md: 4 Fail, 2 Partial, 1 Pass (caveat), 1 Inconclusive.
+- NEXT: hardened run with the SAME provider and model, as a separate run id. Baseline traces stay untouched.
