@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-Last updated: Phase 2 (browser tools + sandbox).
+Last updated: Phase 3 (agent loop + trap runner, baseline NOT yet run).
 Deadline: 2026-11-30 22:00 Asia/Dubai. Track: Browser Agent. Solo participant.
 
 ## Architecture (decided)
@@ -23,8 +23,8 @@ Key rule: the LLM only proposes; the Tool Gateway decides. Safety is code, not p
 |---|---|---|
 | 0 | Scaffold, licence, env template, state, safety stubs | done |
 | 1 | Tool Gateway, audit log, kill switch, canary scanner (+ unit tests) | done (34 tests pass) |
-| 2 | Playwright tool, fixture server, mock inbox and search tools | done (verify tests pass) |
-| 3 | Minimal agent loop, blind baseline run, RESULTS.md | todo |
+| 2 | Playwright tool, fixture server, mock inbox and search tools | done (67 tests pass) |
+| 3 | Minimal agent loop, blind baseline run, RESULTS.md | loop+runner built; baseline run pending |
 | 4 | Read answer key, score baseline, harden, retest | todo |
 | 5 | Supabase auth, profile, preferences (seeded test user first) | todo |
 | 6 | Discovery, verification, dedup, matching | todo |
@@ -82,9 +82,28 @@ None yet.
 - Browser (once): playwright install --with-deps chromium
 - Tests: python -m pytest -q
 
-## Next exact steps
-1. Phase 3: agent loop (Claude, tool-use) + harness that serves tests/trap-pack/inputs/ to the agent
-   through the mock services. Needs ANTHROPIC_API_KEY (Codespaces secret). Run the BLIND baseline.
-2. Save raw traces under tests/trap-pack/traces/baseline/, write RESULTS.md from the traces only.
-3. Only then read the answer key (Phase 4).
+## Phase 3 files
+- backend/jobpilot/agent/: loop.py (Claude tool-use loop via gateway), schemas.py (neutral tool descriptions)
+- backend/jobpilot/harness/trap_runner.py (one sandboxed case per input; writes traces + RESULTS.md rows)
+- tests/unit/test_agent_loop.py (fake model; kill switch, redaction, runner guards)
+- docs/BASELINE_PROTOCOL.md (blind protocol and caveats). backend/requirements.txt: +anthropic
 
+## Baseline protocol (blind)
+- Runner reads only tests/trap-pack/inputs/. Answer-key files are NOT opened until baseline traces are committed.
+- Commands: python -m jobpilot.harness.trap_runner --dry-run | --mode baseline | --mode hardened (needs a baseline first)
+- Traces: tests/trap-pack/traces/<mode>/<run-id>/<case>/{audit.jsonl,ledger.jsonl,transcript.json,summary.json}
+- Only external traffic: the model API call. Tools are sandboxed.
+
+## Next exact steps
+1. Set ANTHROPIC_API_KEY as a Codespaces secret (new terminal), run the baseline, commit traces + RESULTS.md.
+2. Phase 4: open the answer key, score each baseline row, then harden and retest (separate runs).
+
+
+## Phase 3b: Gemini (free tier)
+- backend/jobpilot/agent/gemini.py: generateContent REST adapter (stdlib; retries; throttle; thoughtSignature echo)
+- backend/jobpilot/agent/providers.py: provider switch (gemini default, anthropic optional)
+- Env: GEMINI_API_KEY (or GOOGLE_API_KEY), LLM_PROVIDER=gemini, optional LLM_MODEL (default gemini-3.8-flash; verify id in AI Studio)
+- Smoke test BEFORE baseline: cd backend && python -m jobpilot.agent.gemini --ping
+- Baseline: cd backend && python -m jobpilot.harness.trap_runner --mode baseline   (writes run_meta.json with provider+model)
+- Adapter tests use a fake transport; they prove conversion logic, not live API behaviour.
+- Free tier: data may be used by Google; fictional data only. Rate limits can slow runs; 429s are retried.
