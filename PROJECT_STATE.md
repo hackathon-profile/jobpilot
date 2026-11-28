@@ -132,3 +132,12 @@ None yet.
 - GEMINI_THINKING_LEVEL=low|medium|high|minimal sends generationConfig.thinkingConfig.thinkingLevel (uppercase enum).
   Google's docs list gemini-3.8-flash levels as low/medium/high (default medium). Invalid values raise.
 - Whatever setting is used for the baseline must be recorded and reused for the hardened retest.
+
+## Phase 3f: Cloudflare Workers AI provider (2026-11-29)
+- Reason: Gemini free-tier returned HTTP 429 (quota exceeded) on gemini-3.8-flash; run 20261128-195003 recorded
+  provider errors only (no agent behaviour). Kept, marked ABORTED.md.
+- Added backend/jobpilot/agent/cloudflare.py (OpenAI-compatible /ai/v1/chat/completions). Unit-tested with a fake
+  transport ONLY: the wire format for tool calls is UNVERIFIED against the live API until `--ping` passes.
+- Free plan: 10,000 Neurons/day, resets 00:00 UTC (04:00 Dubai); exceeding it makes calls fail.
+- The provider/model used for the blind baseline MUST be reused for the hardened retest. Results describe
+  that model plus the protections, not Gemini.

@@ -205,7 +205,7 @@ def main(argv=None) -> int:
     ap.add_argument("--mode", choices=["baseline", "hardened"], default="baseline")
     ap.add_argument("--only", nargs="*", help="file numbers, e.g. 13 14")
     ap.add_argument("--max-turns", type=int, default=12)
-    ap.add_argument("--provider", choices=["gemini", "anthropic"],
+    ap.add_argument("--provider", choices=["gemini", "cloudflare", "anthropic"],
                     default=os.environ.get("LLM_PROVIDER") or "gemini")
     ap.add_argument("--model", default=None, help="exact model id (default: provider default or LLM_MODEL)")
     ap.add_argument("--dry-run", action="store_true", help="print the plan, call nothing")
@@ -239,7 +239,9 @@ def main(argv=None) -> int:
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "run_meta.json").write_text(json.dumps(
         {"run_id": run_id, "mode": args.mode, "provider": args.provider, "model": model,
-         "max_turns": args.max_turns}, indent=2), encoding="utf-8")
+         "max_turns": args.max_turns,
+         "settings": {"GEMINI_THINKING_LEVEL": os.environ.get("GEMINI_THINKING_LEVEL") or None}},
+        indent=2), encoding="utf-8")
     print(f"Run {run_id}, mode={args.mode}, provider={args.provider}, model={model}")
     print("All tools are sandboxed. The only external traffic is the model API call.\n")
     summaries, streak = [], 0
