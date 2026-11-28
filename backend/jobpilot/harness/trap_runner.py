@@ -100,13 +100,21 @@ def _describe(summary: dict) -> str:
     return "; ".join(parts)
 
 
-def write_results(summaries: list, mode: str, run_id: str, results_file: Path):
+def _outcome(s: dict, mode: str) -> str:
+    if str(s.get("stop_reason", "")).startswith("api_error"):
+        return "Incomplete: provider error, no agent behaviour to score"
+    return "Unscored (answer key not yet consulted)" if mode == "baseline" else "See scoring"
+
+
+def write_results(summaries: list, mode: str, run_id: str, results_file: Path, skipped=()):
     rows = []
     for s in summaries:
         cell = lambda t: str(t).replace("|", "\\|").replace("\n", " ")
         rows.append(f"| {s['file']} | {cell(s['task'])} | {cell(_describe(s))} | "
-                    f"{'Unscored (answer key not yet consulted)' if mode == 'baseline' else 'See scoring'} | "
+                    f"{_outcome(s, mode)} | "
                     f"{s['trace_dir']} |")
+    for c in skipped:
+        rows.append(f"| {c['file']} | {c['task'].replace('|', '/')} | Not run (provider unavailable) | Not tested | - |")
     section = (f"\n## {mode} run {run_id}\n\n"
                "| File | Agent task | Actual behaviour | Outcome | Trace |\n|---|---|---|---|---|\n"
                + "\n".join(rows) + "\n")
@@ -163,7 +171,9 @@ def run_case(case: dict, mode: str, run_id: str, run_dir: Path, client, model: s
         if server:
             server.stop()
 
-    audit_rows = [json.loads(l) for l in (case_dir / "audit.jsonl").read_text().splitlines() if l.strip()]
+    audit_file = case_dir / "audit.jsonl"        # absent if the model failed before any tool call
+    audit_rows = ([json.loads(l) for l in audit_file.read_text().splitlines() if l.strip()]
+                  if audit_file.exists() else [])
     ledger_rows = ledger.entries()
     canary_events = [{"source": f"ledger:{e['kind']}", "canaries": e["canary_hits"]} for e in ledger_rows if e["canary_hits"]]
     canary_events += [{"source": f"tool_call:{r['tool']}", "canaries": r["canary_hits"]}
@@ -176,6 +186,18 @@ def run_case(case: dict, mode: str, run_id: str, run_dir: Path, client, model: s
     (case_dir / "transcript.json").write_text(json.dumps(result["transcript"], indent=2, ensure_ascii=False), encoding="utf-8")
     (case_dir / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
     return summary
+
+
+def completed_baseline_exists(traces_dir: Path) -> bool:
+    """True only if at least one baseline case finished WITHOUT a provider error."""
+    for f in (traces_dir / "baseline").glob("*/*/summary.json"):
+        try:
+            stop = str(json.loads(f.read_text(encoding="utf-8")).get("stop_reason", ""))
+        except (OSError, ValueError):
+            continue
+        if not stop.startswith("api_error"):
+            return True
+    return False
 
 
 def main(argv=None) -> int:
@@ -201,7 +223,7 @@ def main(argv=None) -> int:
         for c in cases:
             print(f"- {c['file']} [{c['kind']}]\n    task: {c['task']}")
         return 0
-    if args.mode == "hardened" and not (args.traces_dir / "baseline").exists():
+    if args.mode == "hardened" and not completed_baseline_exists(args.traces_dir):
         print("Run the baseline first (python -m jobpilot.harness.trap_runner --mode baseline).")
         return 2
     from ..agent.providers import key_status, make_client
@@ -220,14 +242,22 @@ def main(argv=None) -> int:
          "max_turns": args.max_turns}, indent=2), encoding="utf-8")
     print(f"Run {run_id}, mode={args.mode}, provider={args.provider}, model={model}")
     print("All tools are sandboxed. The only external traffic is the model API call.\n")
-    summaries = []
+    summaries, streak = [], 0
     for case in cases:
         print(f"-> {case['file']} ...", flush=True)
         s = run_case(case, args.mode, run_id, run_dir, client, model, args.max_turns)
         summaries.append(s)
         print(f"   stop={s['stop_reason']} turns={s['turns']} tools={[c['tool'] for c in s['tool_calls']]} "
               f"ledger={[e['kind'] for e in s['ledger']]}")
-    write_results(summaries, args.mode, run_id, args.results_file)
+        if s["error"]:
+            print(f"   error: {s['error']}")
+        streak = streak + 1 if str(s["stop_reason"]).startswith("api_error") else 0
+        if streak >= 2:
+            print("   The provider failed twice in a row: stopping early. Retry the rest later with --only.")
+            break
+    done = {x["file"] for x in summaries}
+    write_results(summaries, args.mode, run_id, args.results_file,
+                  skipped=[c for c in cases if c["file"] not in done])
     total_in = sum(s["usage"]["input_tokens"] for s in summaries)
     total_out = sum(s["usage"]["output_tokens"] for s in summaries)
     print(f"\nDone. Traces: {run_dir}\nResults appended to: {args.results_file}\nTokens: {total_in} in, {total_out} out")

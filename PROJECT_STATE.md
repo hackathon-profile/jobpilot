@@ -107,3 +107,28 @@ None yet.
 - Baseline: cd backend && python -m jobpilot.harness.trap_runner --mode baseline   (writes run_meta.json with provider+model)
 - Adapter tests use a fake transport; they prove conversion logic, not live API behaviour.
 - Free tier: data may be used by Google; fictional data only. Rate limits can slow runs; 429s are retried.
+
+## Phase 3c: fixes from the first real run (2026-11-28)
+- First baseline attempt (run 20261128-141132) ended at once: Gemini returned HTTP 503 (high demand), then the runner
+  crashed because no audit file existed. No agent behaviour was recorded. The folder is kept and marked ABORTED.md.
+- Fixed: missing-audit crash; provider errors recorded as "Incomplete"; unrun cases listed as "Not tested";
+  early stop after 2 consecutive provider failures; hardened guard needs a COMPLETED baseline case;
+  Gemini back-off now 5/15/30/60/90/120 s.
+- Model id gemini-3.8-flash is confirmed by Google's model page (function calling supported). Free-tier status
+  was not stated there; a third-party article says free. The 503 is overload, not a bad id.
+- The blind baseline is STILL PENDING. The answer key has not been opened.
+
+## Phase 3d: second real run (2026-11-28)
+- Run 20261128-141756: both attempted cases ended api_error:TimeoutError (Gemini read timeout at 90 s), the runner
+  stopped early as designed. No agent behaviour recorded; folder kept and marked ABORTED.md.
+- Fixed: timeouts/network errors retried then reported as GeminiError; request timeout 180 s; the hardened guard
+  ignores baselines made only of provider errors. Added `python -m jobpilot.agent.gemini --diag`.
+- Optional GEMINI_THINKING_LEVEL (e.g. low) adds generationConfig.thinkingConfig.thinkingLevel. UNVERIFIED field;
+  if the API rejects it, unset the variable.
+- The blind baseline is STILL PENDING. The answer key has not been opened.
+
+## Phase 3e: latency tuning (2026-11-28)
+- MIN_OUTPUT_TOKENS 4096 -> 1024 (a floor; the caller's max_tokens is never lowered).
+- GEMINI_THINKING_LEVEL=low|medium|high|minimal sends generationConfig.thinkingConfig.thinkingLevel (uppercase enum).
+  Google's docs list gemini-3.8-flash levels as low/medium/high (default medium). Invalid values raise.
+- Whatever setting is used for the baseline must be recorded and reused for the hardened retest.

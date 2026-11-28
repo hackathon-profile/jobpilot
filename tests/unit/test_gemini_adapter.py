@@ -51,7 +51,7 @@ def test_request_shape_tools_system_and_key_placement():
     assert call["headers"]["x-goog-api-key"] == KEY and KEY not in json.dumps(call["body"]) and KEY not in call["url"]
     body = call["body"]
     assert body["systemInstruction"]["parts"][0]["text"] == "SYS"
-    assert body["generationConfig"]["maxOutputTokens"] >= 4096
+    assert body["generationConfig"]["maxOutputTokens"] == 1024   # floor raises 100 -> 1024
     decls = {d["name"]: d for d in body["tools"][0]["functionDeclarations"]}
     assert "parameters" not in decls["inbox_list"]                       # no-param tool omits the field
     assert decls["inbox_read"]["parameters"]["type"] == "OBJECT"

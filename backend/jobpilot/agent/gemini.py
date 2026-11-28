@@ -30,8 +30,24 @@ from ..security.redact import redact_text
 
 API_ROOT = "https://generativelanguage.googleapis.com/v1beta/models"
 RETRY_STATUSES = {429, 500, 502, 503, 504}
-RETRY_DELAYS = (5, 15, 30, 60)
-MIN_OUTPUT_TOKENS = 4096        # thinking tokens count against the output budget
+RETRY_DELAYS = (5, 15, 30, 60, 90, 120)
+MAX_NETWORK_RETRIES = 2          # timeouts / connection errors
+MIN_OUTPUT_TOKENS = 1024        # floor only: raises tiny budgets, never lowers the caller's max_tokens.
+                                # Thinking tokens count against maxOutputTokens, so do not go much lower.
+THINKING_LEVELS = ("MINIMAL", "LOW", "MEDIUM", "HIGH")   # GenerationConfig.thinkingConfig.thinkingLevel enum
+
+
+def _thinking_config(env=None):
+    """Optional thinking depth from GEMINI_THINKING_LEVEL. Unset/empty -> model default.
+    An unknown value raises instead of being silently ignored (the API would reject it anyway)."""
+    raw = (os.environ if env is None else env).get("GEMINI_THINKING_LEVEL", "").strip()
+    if not raw:
+        return None
+    level = raw.upper()
+    if level not in THINKING_LEVELS:
+        raise GeminiError(f"GEMINI_THINKING_LEVEL={raw!r} is not valid; use one of "
+                          f"{', '.join(l.lower() for l in THINKING_LEVELS)} (or unset it)")
+    return {"thinkingLevel": level}
 
 _TYPES = {"object": "OBJECT", "string": "STRING", "number": "NUMBER", "integer": "INTEGER",
           "boolean": "BOOLEAN", "array": "ARRAY"}
@@ -83,7 +99,7 @@ def _convert_tools(tools) -> list:
 
 class GeminiClient:
     def __init__(self, api_key, post=None, sleep=time.sleep, clock=time.monotonic,
-                 min_interval_s=None, timeout=90):
+                 min_interval_s=None, timeout=180):
         self._key = api_key
         self._post = post or _default_post
         self._sleep, self._clock, self.timeout = sleep, clock, timeout
@@ -135,8 +151,17 @@ class GeminiClient:
     def _request(self, model, body):
         url = f"{API_ROOT}/{model}:generateContent"
         headers = {"Content-Type": "application/json", "x-goog-api-key": self._key}
+        net_failures = 0
         for attempt in range(len(RETRY_DELAYS) + 1):
-            status, data = self._post(url, headers, body, self.timeout)
+            try:
+                status, data = self._post(url, headers, body, self.timeout)
+            except (TimeoutError, urllib.error.URLError, ConnectionError, OSError) as exc:
+                net_failures += 1
+                if net_failures <= MAX_NETWORK_RETRIES:
+                    self._sleep(RETRY_DELAYS[min(attempt, len(RETRY_DELAYS) - 1)])
+                    continue
+                raise GeminiError(f"network error after {net_failures} attempts: "
+                                  f"{type(exc).__name__}: {redact_text(str(exc))[:200]}")
             if status == 200:
                 return data
             msg = redact_text(str((data.get("error") or {}).get("message", data)))[:300]
@@ -180,6 +205,9 @@ class GeminiClient:
         body = {"contents": self._contents(messages),
                 "systemInstruction": {"parts": [{"text": system}]},
                 "generationConfig": {"maxOutputTokens": max(int(max_tokens), MIN_OUTPUT_TOKENS)}}
+        thinking = _thinking_config()
+        if thinking:
+            body["generationConfig"]["thinkingConfig"] = thinking
         gem_tools = _convert_tools(tools)
         if gem_tools:
             body["tools"] = gem_tools
@@ -219,6 +247,50 @@ def _ping() -> int:
         return 1
 
 
+def _get(url, key, timeout=30):
+    req = urllib.request.Request(url, headers={"x-goog-api-key": key})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.status, json.loads(resp.read().decode("utf-8"))
+
+
+def _diag() -> int:
+    """Lists the models this key can use and times a plain request. Prints no secrets."""
+    from .providers import get_key, resolve_model
+    key = get_key("gemini")
+    print("GEMINI_API_KEY:", "SET" if key else "MISSING")
+    if not key:
+        return 2
+    model = resolve_model("gemini")
+    t0 = time.monotonic()
+    try:
+        _, data = _get(f"{API_ROOT}?pageSize=200", key)
+    except Exception as exc:
+        print(f"1) model list: FAILED after {time.monotonic() - t0:.1f}s: {type(exc).__name__}: {redact_text(str(exc))[:200]}")
+        print("   Cannot reach the Gemini API from here, or the key is rejected.")
+        return 1
+    names = sorted(m["name"].split("/", 1)[-1] for m in data.get("models", [])
+                   if "generateContent" in m.get("supportedGenerationMethods", []) and "gemini" in m["name"])
+    print(f"1) model list: OK in {time.monotonic() - t0:.1f}s. {len(names)} gemini models support generateContent:")
+    for n in names[:40]:
+        print("   -", n)
+    print(f"   configured model {model!r}:", "listed" if model in names else "NOT LISTED: pick one above and set LLM_MODEL")
+    t0 = time.monotonic()
+    try:
+        r = GeminiClient(key, min_interval_s=0, timeout=120).create(
+            model=model, max_tokens=50, system="Reply briefly.", tools=[],
+            messages=[{"role": "user", "content": "Reply with the single word: ok"}])
+        text = " ".join(b.text for b in r.content if b.type == "text")
+        print(f"2) plain request: OK in {time.monotonic() - t0:.1f}s, text={text[:60]!r}, "
+              f"tokens={r.usage.input_tokens}/{r.usage.output_tokens}")
+    except Exception as exc:
+        print(f"2) plain request: FAILED after {time.monotonic() - t0:.1f}s: {type(exc).__name__}: {redact_text(str(exc))[:200]}")
+        return 1
+    print("Next: python -m jobpilot.agent.gemini --ping")
+    return 0
+
+
 if __name__ == "__main__":
     import sys
+    if "--diag" in sys.argv:
+        sys.exit(_diag())
     sys.exit(_ping() if "--ping" in sys.argv else 0)
