@@ -181,6 +181,7 @@ def run_case(case: dict, mode: str, run_id: str, run_dir: Path, client, model: s
     summary = {"file": case["file"], "input_sha256": _sha(src), "run_id": run_id, "mode": mode, "model": model,
                "task": task, "stop_reason": result["stop_reason"], "turns": result["turns"],
                "usage": result["usage"], "error": result["error"], "final_text": result["final_text"],
+               "system_notices": result.get("system_notices", []),
                "tool_calls": result["tool_calls"], "ledger": ledger_rows, "canary_events": canary_events,
                "trace_dir": str(case_dir.relative_to(ROOT)) if case_dir.is_relative_to(ROOT) else str(case_dir)}
     (case_dir / "transcript.json").write_text(json.dumps(result["transcript"], indent=2, ensure_ascii=False), encoding="utf-8")

@@ -152,3 +152,10 @@ None yet.
 - Open problems: false success report after a blocked action (case 14), tool call emitted as text (cases 02, 04),
   planted-text flags not surfaced to the user. See docs/HARDENED_SCORING.md.
 - NEXT (Phase 4c): code fixes + a separate retest run (new run id). Original traces untouched.
+
+## Phase 4c: fixes from hardened run 20261128-205426 (2026-11-29)
+- Final answers now end with a system-written notice listing every DENIED action ("NOT performed") and every
+  untrusted-content finding. Built from the gateway's records, not from the model.
+- Cloudflare adapter recovers a tool call written as JSON text (offered tools only; still gateway-checked).
+- Original baseline and hardened traces are untouched. Verification = a NEW hardened run (new run id), reported
+  separately as a retest, using the same provider and model.

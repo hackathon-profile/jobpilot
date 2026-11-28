@@ -109,6 +109,7 @@ class ToolGateway:
         self.kill = kill
         self.approvals = approvals or ApprovalStore()
         self.tools: dict = {}
+        self.findings: list = []      # untrusted-content findings seen in this run (also in the audit log)
         self._lock = threading.Lock()
 
     def register(self, spec: ToolSpec):
@@ -116,6 +117,9 @@ class ToolGateway:
 
     def log_event(self, ctx: RunContext, event: str, **fields):
         """For other components (e.g. injection detectors) to write into the same trail."""
+        if event == "untrusted_content_finding":
+            self.findings.append({"channel": fields.get("channel"), "severity": fields.get("severity"),
+                                  "source": str(fields.get("source", ""))[:120]})
         return self.audit.write({"event": event, "task_id": ctx.task_id,
                                  "user_id": ctx.user_id, "step": ctx.step, **fields})
 

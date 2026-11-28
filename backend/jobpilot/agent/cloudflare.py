@@ -31,6 +31,7 @@ import uuid
 from types import SimpleNamespace
 
 from ..security.redact import redact_text
+from .textcalls import extract_text_tool_call
 
 API_BASE = "https://api.cloudflare.com/client/v4/accounts"
 USER_AGENT = "JobPilot/0.1 (agentware-2026-hackathon)"   # the default Python UA is often blocked at the edge
@@ -182,7 +183,7 @@ class CloudflareClient:
         except (TypeError, ValueError):
             return {"_unparsed_arguments": str(raw)[:200]}
 
-    def _parse(self, data):
+    def _parse(self, data, offered=()):
         if isinstance(data, dict) and "choices" not in data and isinstance(data.get("result"), dict):
             data = data["result"]                       # native envelope {"result": {...}, "success": true}
         choices = (data or {}).get("choices") or []
@@ -202,6 +203,12 @@ class CloudflareClient:
                 continue
             blocks.append(SimpleNamespace(type="tool_use", id=tc.get("id") or f"cf-{uuid.uuid4().hex[:10]}",
                                           name=fn["name"], input=self._args(fn.get("arguments", fn.get("args")))))
+        if blocks and all(b.type == "text" for b in blocks):
+            # some models write the tool call as JSON text; recover it only for an OFFERED tool
+            found = extract_text_tool_call("".join(b.text for b in blocks), set(offered))
+            if found:
+                blocks = [SimpleNamespace(type="tool_use", id=f"cf-{uuid.uuid4().hex[:10]}", name=found[0],
+                                          input=found[1], recovered_from_text=True)]
         stop = "tool_use" if any(b.type == "tool_use" for b in blocks) else \
             {"stop": "end_turn", "length": "max_tokens"}.get(finish, finish or "end_turn")
         u = data.get("usage") or {}
@@ -216,7 +223,7 @@ class CloudflareClient:
         if cf_tools:
             body["tools"] = cf_tools
         self._throttle()
-        return self._parse(self._request(body))
+        return self._parse(self._request(body), {t["name"] for t in (tools or [])})
 
 
 def _credentials():
