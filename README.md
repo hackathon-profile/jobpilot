@@ -60,7 +60,7 @@ Python 3.12+, a Codespace or Linux box. Test data is fictional; free-tier model 
 python -m venv .venv && source .venv/bin/activate
 pip install -r backend/requirements.txt -r requirements-dev.txt
 playwright install chromium
-python -m pytest -q                                   # 259 tests, no network, no API keys needed
+python -m pytest -q                                   # unit tests; no API keys needed
 
 # Live monitor + workflow on the sandbox portal (submissions wait for your click)
 PYTHONPATH=backend python -m jobpilot.dashboard                       # open port 8765
@@ -74,12 +74,13 @@ PYTHONPATH=backend python -m jobpilot.workflow.cli --approve ask      # y/N per 
 Model keys are optional (the cover letter falls back to a template). For the Cloudflare provider set
 `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as environment secrets; never commit `.env`.
 
+## Public employer job boards
+
+Read-only connectors are available for configured Greenhouse, Lever and Ashby employer boards. They are not global job indexes and do not cover every employer. Configure `JOBPILOT_ATS_BOARDS` and use **Load public jobs** in the authenticated dashboard. Results retain the employer's official application URL; the candidate reviews and completes applications on the employer site. Setup, limits and safety details: [docs/PUBLIC_JOB_SOURCES.md](docs/PUBLIC_JOB_SOURCES.md).
+
 ## What is not built
 
-Be clear about scope: this is a single-user sandbox demo. Not built: real job sites, Gmail, a multi-user platform
-with per-user isolation, Supabase storage (SQLite is used), a Next.js frontend (a small local dashboard is used). The
-fit score and page parser are tuned to the sandbox portal; a real site needs its own adapter. See
-[docs/WORKFLOW.md](docs/WORKFLOW.md) and [AGENT.md](AGENT.md).
+This remains a single-user sandbox demo with an optional read-only public job-source panel. Not built: multi-user authentication or per-user isolation, Gmail integration, automatic applications to real employer sites, Supabase persistence (SQLite is used), or a Next.js frontend (a small local dashboard is used). The sandbox fit score and form parser are tuned to the fixture portal. See [docs/WORKFLOW.md](docs/WORKFLOW.md), [docs/PUBLIC_JOB_SOURCES.md](docs/PUBLIC_JOB_SOURCES.md) and [AGENT.md](AGENT.md).
 
 ## Licence and acknowledgements
 
