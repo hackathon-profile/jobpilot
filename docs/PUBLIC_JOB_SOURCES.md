@@ -1,6 +1,6 @@
 # Public job sources
 
-JobPilot includes read-only public job-board adapters for Greenhouse, Lever and Ashby, exposed through the authenticated dashboard API.
+JobPilot includes read-only public job-board adapters for Greenhouse, Lever and Ashby, exposed through the deployed FastAPI web API and the local sandbox dashboard.
 
 ## Important coverage limit
 
@@ -16,15 +16,11 @@ export JOBPILOT_ATS_BOARDS='{"greenhouse":["employer-board-token"],"lever":["emp
 
 Use only board identifiers you have verified from the employer's official careers page. The API accepts at most 10 board identifiers per provider.
 
-## Dashboard API
+## Deployed web API
 
-Start the dashboard as usual:
+Set `JOBPILOT_ATS_BOARDS` in the Render (or other backend host) environment. The authenticated web workspace calls `GET /api/jobs` after the user signs in. Results are cached for 60 seconds. The board configuration stays server-side and is never sent to the browser. The endpoint returns real listings from configured public boards only.
 
-```bash
-PYTHONPATH=backend python -m jobpilot.dashboard
-```
-
-Open the secret dashboard URL printed in the terminal, then click **Load public jobs** in the Public employer listings section. The authenticated endpoint is `GET /api/jobs`. Results are cached for 60 seconds. The endpoint requires the dashboard's HttpOnly cookie; the frontend never receives the board configuration from an unauthenticated request.
+The separate local sandbox monitor also has a read-only listings endpoint for development; it is not required for the deployed website.
 
 ## Adapter interface
 
