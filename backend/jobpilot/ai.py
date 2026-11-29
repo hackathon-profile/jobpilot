@@ -59,7 +59,7 @@ def _generate_cover_letter(data: CoverLetterRequest) -> str:
         raise HTTPException(status_code=503, detail="AI writing is not configured yet. Add GEMINI_API_KEY in deployment settings.")
     model = os.environ.get("LLM_MODEL", "gemini-2.5-flash")
     if not model.startswith("gemini") or not _MODEL.fullmatch(model):
-        model = "gemini-3.8-flash"
+        model = "gemini-2.5-flash"
     system = (
         "You write concise, professional job application cover letters. Use ONLY the candidate facts supplied. "
         "Never invent employers, qualifications, degrees, dates, achievements, metrics, or skills. "
