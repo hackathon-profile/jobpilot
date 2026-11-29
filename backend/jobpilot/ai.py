@@ -15,7 +15,7 @@ import urllib.request
 from typing import Any
 
 from fastapi import Header, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from .webapp import app
 
@@ -35,6 +35,14 @@ class CoverLetterRequest(BaseModel):
     description: str = Field(default="", max_length=12000)
     candidate_headline: str = Field(default="", max_length=180)
     skills: list[str] = Field(default_factory=list, max_length=30)
+
+    @field_validator("skills")
+    @classmethod
+    def validate_skills(cls, values: list[str]) -> list[str]:
+        if any(len(value) > 80 for value in values):
+            raise ValueError("each skill must be 80 characters or fewer")
+        return [value.strip() for value in values if value.strip()]
+
     years_experience: int = Field(default=0, ge=0, le=60)
 
 
