@@ -29,7 +29,7 @@ jobs:
         run: python -m pytest -q
       - name: Compile Python and validate frontend JavaScript
         run: |
-          python -m compileall -q backend/jobpilot
+          python -m compileall -q backend/jobpilot scripts/smoke_test.py
           node --check web/assets/app.js
       - name: Build deployment image
         run: docker build -t jobpilot:ci .
