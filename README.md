@@ -5,8 +5,7 @@ applying to, fills the application with the candidate's real details, and submit
 exact form. Hostile pages, emails and search results cannot talk it into doing anything else, because the
 enforcement is code, not prompts.
 
-Built solo for Agentware 2026, **Browser Agent** track. Everything runs against a local sandbox: fictional
-candidate, fictional listings, a local job portal on 127.0.0.1. No real site, email or application is touched.
+Built solo for Agentware 2026, **Browser Agent** track. The repository contains a safety-focused sandbox agent plus a separate deployable JobPilot web app. The web app uses Supabase Auth and row-level security for personal profiles, saved jobs and application tracking; public job listings are read-only employer feeds.
 
 ## What it does
 
@@ -74,13 +73,26 @@ PYTHONPATH=backend python -m jobpilot.workflow.cli --approve ask      # y/N per 
 Model keys are optional (the cover letter falls back to a template). For the Cloudflare provider set
 `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as environment secrets; never commit `.env`.
 
+## Deploy the JobPilot web app
+
+A responsive web application is available in `web/`, served by FastAPI in `backend/jobpilot/webapp.py`. It includes Supabase email/password authentication, a private candidate profile, configured-employer job search, saved jobs and an application tracker. User-owned records are protected by Supabase Row Level Security.
+
+1. Create a Supabase project and run `supabase/migrations/202611300001_initial_jobpilot.sql` in its SQL Editor.
+2. Configure the deployment environment with `SUPABASE_URL`, `SUPABASE_ANON_KEY` (the public anon/publishable key), and `JOBPILOT_ATS_BOARDS` (JSON containing employer board identifiers).
+3. Deploy the repository to Render using the included `render.yaml`, or build the included `Dockerfile` on another container host.
+4. Open the deployed HTTPS URL, create an account, confirm your email if required, and complete your profile.
+
+The browser receives only the Supabase public anon key. Never set a service-role key in frontend configuration. Health check: `/api/health`. API docs: `/docs`.
+
+The public job search currently supports configured Greenhouse, Lever and Ashby employer boards. It is not a global search engine. Saved jobs and applications are user-owned Supabase records. Mark a role as applied only after completing the employer's own application form.
+
 ## Public employer job boards
 
 Read-only connectors are available for configured Greenhouse, Lever and Ashby employer boards. They are not global job indexes and do not cover every employer. Configure `JOBPILOT_ATS_BOARDS` and use **Load public jobs** in the authenticated dashboard. Results retain the employer's official application URL; the candidate reviews and completes applications on the employer site. Setup, limits and safety details: [docs/PUBLIC_JOB_SOURCES.md](docs/PUBLIC_JOB_SOURCES.md).
 
-## What is not built
+## Current limitations
 
-This remains a single-user sandbox demo with an optional read-only public job-source panel. Not built: multi-user authentication or per-user isolation, Gmail integration, automatic applications to real employer sites, Supabase persistence (SQLite is used), or a Next.js frontend (a small local dashboard is used). The sandbox fit score and form parser are tuned to the fixture portal. See [docs/WORKFLOW.md](docs/WORKFLOW.md), [docs/PUBLIC_JOB_SOURCES.md](docs/PUBLIC_JOB_SOURCES.md) and [AGENT.md](AGENT.md).
+The deployable web app currently provides authentication, profile editing, configured-board job search, saved jobs and manual application tracking. Not yet implemented: Gmail integration, resume upload/parsing, AI-powered ranking and tailored documents in the deployed UI, background scheduled searches, or automatic submission to real employer sites. The browser-agent workflow remains a separate sandbox demonstration. See [docs/WORKFLOW.md](docs/WORKFLOW.md), [docs/PUBLIC_JOB_SOURCES.md](docs/PUBLIC_JOB_SOURCES.md) and [AGENT.md](AGENT.md).
 
 ## Licence and acknowledgements
 
