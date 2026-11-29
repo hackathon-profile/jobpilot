@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from .sources.ats import search_configured_boards
 
 ROOT = Path(__file__).resolve().parents[2]
-WEB = ROOT.parent / "web"
+WEB = ROOT / "web"
 app = FastAPI(title="JobPilot API", version="1.0.0")
 app.mount("/assets", StaticFiles(directory=WEB / "assets"), name="assets")
 
