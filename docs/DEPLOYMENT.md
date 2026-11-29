@@ -49,6 +49,7 @@ Use identifiers from the employer's public career page. These are not API keys. 
 - Private PDF/Word resume upload (10 MiB) with short-lived signed viewing links.
 - Search configured Greenhouse, Lever and Ashby boards by keyword, location and workplace type.
 - Profile-based fit estimate using target roles, skills and location. This is a transparent heuristic, not an AI score; salary is not currently parsed from every source.
+- Authenticated Gemini cover-letter drafts when `GEMINI_API_KEY` is configured; every draft remains editable and review-only.
 - Save jobs and maintain an application status tracker.
 - Authenticated AI cover-letter draft generation using Gemini when `GEMINI_API_KEY` is configured. The candidate reviews and edits the draft; it is never submitted automatically.
 - Responsive bright UI for desktop and mobile.
