@@ -175,12 +175,20 @@ def test_ai_resume_profile_parser_validates_and_limits_suggestions(monkeypatch):
             return False
         def read(self, limit):
             return json.dumps(payload).encode()
-    monkeypatch.setattr(ai.urllib.request, "urlopen", lambda *args, **kwargs: Response())
-    result = ai._parse_resume_profile("Resume text is untrusted input.")
+    captured = {}
+    def fake_urlopen(request, **kwargs):
+        captured["body"] = json.loads(request.data.decode())
+        return Response()
+    monkeypatch.setattr(ai.urllib.request, "urlopen", fake_urlopen)
+    result = ai._parse_resume_profile("Contact me at candidate@example.com or https://example.test/profile. Resume facts follow.")
     assert result["headline"] == "AI Operations Specialist"
     assert result["years_experience"] == 3
     assert result["skills"] == ["ChatGPT", "Claude"]
     assert result["target_roles"] == ["AI Strategist"]
+    prompt = captured["body"]["contents"][0]["parts"][0]["text"]
+    assert "candidate@example.com" not in prompt
+    assert "https://example.test/profile" not in prompt
+    assert "[email redacted]" in prompt and "[link redacted]" in prompt
 
 
 def test_ai_cover_letter_rejects_oversized_skill_input():
