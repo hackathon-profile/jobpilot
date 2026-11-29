@@ -1,7 +1,7 @@
 name: JobPilot CI
 on:
   push:
-    branches: [main, feature/public-ats-connectors]
+    branches: [main]
   pull_request:
     branches: [main]
 jobs:
