@@ -13,13 +13,15 @@ from jobpilot.workflow import cli
 from jobpilot.workflow.approvals import ApprovalBroker
 
 
-def http(dash, path, body=None, token=None, ctype="application/json", method=None):
+def http(dash, path, body=None, token=None, ctype="application/json", method=None, cookie=True):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(dash.base_url + path, data=data, method=method or ("POST" if data is not None else "GET"))
     if ctype:
         req.add_header("Content-Type", ctype)
     if token:
         req.add_header("X-JobPilot-Token", token)
+    if cookie:
+        req.add_header("Cookie", f"jp={dash.token}")
     try:
         with urllib.request.urlopen(req, timeout=5) as r:
             return r.status, r.read().decode(), r.headers
@@ -36,10 +38,49 @@ def make(tmp_path, **kw):
 def test_page_has_no_user_data_sinks_and_sets_csp(tmp_path):
     dash, _, _ = make(tmp_path)
     try:
+        code, body, headers = http(dash, "/?t=" + dash.token, cookie=False)
+        assert code == 200 and "HttpOnly" in headers["Set-Cookie"]
         code, body, headers = http(dash, "/")
         assert code == 200 and "default-src 'none'" in headers["Content-Security-Policy"]
         assert "innerHTML" not in PAGE and "__TOKEN__" not in body and dash.token in body
     finally:
+        dash.stop()
+
+
+def test_nothing_is_served_without_the_secret(tmp_path):
+    """The agent's browser can reach 127.0.0.1:<port>; without the secret it must get nothing."""
+    dash, broker, kill = make(tmp_path)
+    try:
+        for path in ("/", "/api/state", "/?t=wrong", "/api/anything"):
+            code, body, _ = http(dash, path, cookie=False)
+            assert code == 403 and dash.token not in body, path
+        assert http(dash, "/api/kill", {}, token=dash.token, cookie=False)[0] == 403      # token header alone is not enough
+        assert http(dash, "/api/approve", {"req_id": "x", "decision": "approve"}, cookie=False)[0] == 403
+        assert not kill.is_engaged()
+    finally:
+        dash.stop()
+
+
+def test_agent_browser_cannot_load_the_dashboard(tmp_path):
+    """Real Chromium through the gateway, as the agent would: the dashboard page is forbidden."""
+    from jobpilot.config import Settings
+    from jobpilot.sandbox.ledger import SandboxLedger
+    from jobpilot.security import ApprovalStore, RunContext, ToolGateway
+    from jobpilot.tools.browser import BrowserSession
+    from jobpilot.tools.registry import AGENT_TOOLS, register_tools
+    dash, broker, kill = make(tmp_path)
+    st = Settings(safety_mode="hardened", egress_allowlist=("127.0.0.1", "localhost"), audit_dir=tmp_path)
+    gw = ToolGateway(st, AuditLog(tmp_path / "gw.jsonl"), kill, ApprovalStore())
+    led = SandboxLedger()
+    sess = BrowserSession(st, led, kill)
+    register_tools(gw, led, session=sess)
+    ctx = RunContext("t", allowed_tools=frozenset(AGENT_TOOLS))
+    try:
+        gw.call(ctx, "browser_open", {"url": dash.base_url + "/"})
+        out = gw.call(ctx, "browser_read", {}).output
+        assert "forbidden" in out["content"] and dash.token not in out["content"] and "Approve and submit" not in out["content"]
+    finally:
+        sess.stop()
         dash.stop()
 
 

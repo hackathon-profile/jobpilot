@@ -5,9 +5,11 @@ GET  /api/state        run status, recent audit events, decisions, applications,
 POST /api/approve      {req_id, decision: approve|decline}   -> ApprovalBroker.resolve (human click only)
 POST /api/kill         engage the kill switch
 
-POSTs need the page's token in X-JobPilot-Token and a JSON content type. A custom header cannot be sent
-cross-site without a CORS preflight, which this server never answers, so other web pages cannot trigger them.
-Nothing here is reachable by the agent: it is not a tool, and the agent's browser is limited to the sandbox portal.
+Access control. The agent's browser may open any port on 127.0.0.1, so network binding alone is not enough. Every
+request needs a secret token that only the human sees (printed in the terminal as ?t=...; the page then sets an
+HttpOnly SameSite=Strict cookie). Without it the server returns 403 for everything, so an injected agent that opens
+http://127.0.0.1:<port>/ gets nothing and cannot click Approve. POSTs also need the token in X-JobPilot-Token and a
+JSON content type; a custom header cannot be sent cross-site without a CORS preflight, which is never answered.
 All audit text is shown with textContent (never as HTML).
 """
 from __future__ import annotations
@@ -16,6 +18,8 @@ import hmac
 import json
 import secrets
 import threading
+from http.cookies import SimpleCookie
+from urllib.parse import parse_qs, urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -27,7 +31,7 @@ SHOWN_ARGS = ("url", "selector", "text", "value", "checked")
 
 def _short(v, n=110):
     s = str(v)
-    return s if len(s) <= n else s[: n - 1] + "…"
+    return s if len(s) <= n else s[: n - 1] + "..."
 
 
 def compact_event(rec: dict):
@@ -83,17 +87,36 @@ class DashboardServer:
                 self.end_headers()
                 self.wfile.write(data)
 
+            def _cookie_ok(self):
+                c = SimpleCookie(self.headers.get("Cookie") or "")
+                return "jp" in c and hmac.compare_digest(c["jp"].value, outer.token)
+
             def do_GET(self):
-                if self.path == "/":
-                    self._send(200, PAGE.replace("__TOKEN__", outer.token), "text/html")
-                elif self.path.split("?")[0] == "/api/state":
+                parts = urlsplit(self.path)
+                query_tok = (parse_qs(parts.query).get("t") or [""])[0]
+                from_url = bool(query_tok) and hmac.compare_digest(query_tok, outer.token)
+                if parts.path == "/" and (from_url or self._cookie_ok()):
+                    data = PAGE.replace("__TOKEN__", outer.token).encode()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Length", str(len(data)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("X-Content-Type-Options", "nosniff")
+                    self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'")
+                    self.send_header("Set-Cookie", f"jp={outer.token}; HttpOnly; SameSite=Strict; Path=/")
+                    self.end_headers()
+                    self.wfile.write(data)
+                    return
+                if not self._cookie_ok():
+                    return self._send(403, '{"error":"forbidden: open the URL printed in the terminal"}')
+                if parts.path == "/api/state":
                     self._send(200, json.dumps(outer.state(), default=str))
                 else:
                     self._send(404, '{"error":"not found"}')
 
             def do_POST(self):
                 tok = self.headers.get("X-JobPilot-Token", "")
-                if not hmac.compare_digest(tok, outer.token) or "application/json" not in (self.headers.get("Content-Type") or ""):
+                if not (self._cookie_ok() and hmac.compare_digest(tok, outer.token)) or "application/json" not in (self.headers.get("Content-Type") or ""):
                     return self._send(403, '{"error":"forbidden"}')
                 length = min(int(self.headers.get("Content-Length") or 0), 10_000)
                 try:
@@ -115,6 +138,11 @@ class DashboardServer:
     def base_url(self):
         host, port = self.httpd.server_address[:2]
         return f"http://{host}:{port}"
+
+    @property
+    def open_url(self):
+        """The URL for the human. Contains the secret; print it to the terminal only, never log it."""
+        return f"{self.base_url}/?t={self.token}"
 
     def start(self):
         self._thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)

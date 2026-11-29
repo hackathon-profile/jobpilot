@@ -46,7 +46,8 @@ def main(argv=None) -> int:
     kill = KillSwitch()
     broker = ApprovalBroker(timeout_s=args.approval_timeout, kill=kill)
     dash = DashboardServer(out, broker, kill, port=args.port).start()
-    print(f"Dashboard: {dash.base_url}  (Codespaces: open port {args.port} from the Ports tab)")
+    print(f"Dashboard (secret link, do not share): {dash.open_url}")
+    print(f"In Codespaces: open port {args.port} from the Ports tab and add  /?t=<the part after ?t= above>")
     print(f"Run {run_id}: submissions wait for your click. Ctrl+C to quit.")
     result = {}
 

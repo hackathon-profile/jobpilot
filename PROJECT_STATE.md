@@ -204,3 +204,6 @@ None yet.
 
 ## Phase 7 (dashboard)
 - `PYTHONPATH=backend python -m jobpilot.dashboard` serves the live monitor on port 8765 and runs the workflow; submissions wait for a click. See docs/DASHBOARD.md.
+
+## Phase 8 (final docs, dashboard access control)
+- Dashboard now requires a secret token (the agent's browser can reach 127.0.0.1 ports). README, SAFETY, AGENT finalised; docs/DEMO_SCRIPT.md added.
