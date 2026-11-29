@@ -106,3 +106,56 @@ def test_cover_letter_provider_rejects_unsafe_generated_links(monkeypatch):
         assert exc.status_code == 502
     else:
         raise AssertionError("cover-letter links must be rejected")
+
+def test_resume_parse_requires_authentication():
+    payload = ai.ResumeParseRequest(resume_path="user-id/123-resume.pdf")
+    try:
+        ai.parse_resume(payload, authorization=None)
+    except HTTPException as exc:
+        assert exc.status_code == 401
+    else:
+        raise AssertionError("resume parsing must require an authenticated session")
+
+
+def test_resume_path_rejects_traversal(monkeypatch):
+    monkeypatch.setenv("SUPABASE_URL", "https://example.supabase.co")
+    monkeypatch.setenv("SUPABASE_ANON_KEY", "public-anon")
+    try:
+        ai._download_resume("session", "../other-user/resume.pdf")
+    except HTTPException as exc:
+        assert exc.status_code == 400
+    else:
+        raise AssertionError("resume path traversal must be rejected")
+
+
+def test_resume_extraction_reads_docx_text():
+    from io import BytesIO
+    from docx import Document
+
+    doc = Document()
+    doc.add_paragraph("Professional profile with more than eighty characters for extraction testing. " * 2)
+    stream = BytesIO()
+    doc.save(stream)
+    text = ai._extract_resume_text(stream.getvalue(), "resume.docx")
+    assert "Professional profile" in text
+    assert len(text) > 80
+
+
+def test_resume_parse_returns_suggestions_without_saving(monkeypatch):
+    payload = ai.ResumeParseRequest(resume_path="user-id/123-resume.pdf")
+    monkeypatch.setattr(ai, "_verify_supabase_token", lambda token: True)
+    monkeypatch.setattr(ai, "_download_resume", lambda token, path: (b"resume", "resume.pdf"))
+    monkeypatch.setattr(ai, "_extract_resume_text", lambda data, filename: "Candidate resume text.")
+    suggestions = {"headline": "AI Operations Specialist", "years_experience": 2,
+                   "skills": ["ChatGPT"], "target_roles": ["AI Strategist"], "locations": ["Dubai"]}
+    monkeypatch.setattr(ai, "_parse_resume_profile", lambda text: suggestions)
+    result = ai.parse_resume(payload, authorization="Bearer valid")
+    assert result["suggestions"] == suggestions
+    assert result["review_required"] is True
+    assert result["saved_automatically"] is False
+
+
+def test_ai_routes_are_registered():
+    paths = {getattr(route, "path", "") for route in ai.app.routes}
+    assert "/api/ai/cover-letter" in paths
+    assert "/api/ai/parse-resume" in paths
