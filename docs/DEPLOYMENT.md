@@ -1,53 +1,74 @@
-# Deploy JobPilot
+# Production deployment
 
-The deployable web app is separate from the local Agentware sandbox monitor. You do not need to open the Codespaces monitor port to use the deployed product.
+JobPilot is packaged as a **FastAPI + static frontend Docker service**. Render is the recommended first host because the API, static files and Python ATS adapters run together in one service. Vercel is not required for this architecture; deploying only the static frontend there would still need a separate Python API host.
 
-## 1. Create Supabase project
+## Services and secrets
 
-1. Create a project in Supabase.
-2. Open SQL Editor and run `supabase/migrations/202611300001_initial_jobpilot.sql`.
-3. In Project Settings → API, copy the project URL and public anon/publishable key.
-4. In Authentication → URL Configuration, add the deployed Render URL to the allowed Site URL and Redirect URLs.
+Create a Supabase project, then:
 
-The migration creates profiles, saved jobs and application tracker tables. Row Level Security restricts each user to their own records. The service-role key is not used by the browser and must never be added to frontend configuration.
+1. Open **SQL Editor** and run `supabase/migrations/202611300001_initial_jobpilot.sql`.
+2. In **Project Settings → API**, copy the Project URL and public anon/publishable key.
+3. In **Authentication → URL Configuration**, set the deployed HTTPS URL as the Site URL and add it to Redirect URLs.
+4. Enable email/password sign-in. Configure SMTP before inviting external users if Supabase's default email limits are insufficient.
 
-## 2. Configure job sources
+The migration creates:
+- Per-user candidate profiles, saved jobs and application tracker rows protected by Row Level Security.
+- A private `candidate-resumes` storage bucket with per-user folder policies and a 10 MiB limit.
 
-Set `JOBPILOT_ATS_BOARDS` as a JSON object of employer board identifiers, for example:
+The browser receives only `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Never expose a Supabase service-role key in frontend code or public environment variables. The application does not need the service-role key.
+
+## Deploy with Render Blueprint
+
+1. Push `feature/public-ats-connectors` to GitHub.
+2. In Render, select **New → Blueprint** and connect `hackathon-profile/jobpilot`.
+3. Render reads `render.yaml` and builds the included `Dockerfile`.
+4. Set the prompted environment values:
+   - `SUPABASE_URL`
+   - `SUPABASE_ANON_KEY` (public anon/publishable key)
+   - `JOBPILOT_ATS_BOARDS` (JSON board identifiers; see below)
+5. To enable AI cover-letter drafts, add `GEMINI_API_KEY` as a secret in Render's Environment settings. Optionally set `LLM_MODEL=gemini-2.5-flash`. AI writing remains disabled with a clear message until the key is configured.
+6. Deploy and wait for `/api/health` to return HTTP 200.
+7. Add the deployed HTTPS URL to Supabase Auth's Site URL and Redirect URLs, then create an account.
+
+The free Render plan may sleep after inactivity and cold-start on the next visit. Choose a paid always-on instance if continuous availability matters.
+
+## Configure real public job boards
+
+Set `JOBPILOT_ATS_BOARDS` to a JSON object of public employer board identifiers:
 
 ```json
-{"greenhouse":["company-board-token"],"lever":["company-site"],"ashby":["company-board"]}
+{"greenhouse":["company-board-token"],"lever":["company-site-name"],"ashby":["company-board-name"]}
 ```
 
-These are company-specific boards, not global ATS searches. Only configured boards are queried. Do not enter credentials or private tokens here; the identifiers are public board names.
+Use identifiers from the employer's public career page. These are not API keys. Current integrations are read-only Greenhouse, Lever and Ashby public boards, up to 10 boards per source. Results are not a global job index and only include the employers you configure. A 60-second server cache avoids repeatedly querying the same boards.
 
-## 3. Deploy to Render
+## Included product features
 
-1. Push the repository branch to GitHub.
-2. In Render, choose **New → Blueprint** and select this repository.
-3. Render reads `render.yaml` and builds the included Dockerfile.
-4. Add the Supabase URL, public anon key and job-board JSON when prompted.
-5. Wait for the service health check at `/api/health` to pass.
-6. Open the HTTPS service URL, create your account and confirm your email if Supabase email confirmation is enabled.
+- Supabase email/password sign-up, sign-in, sign-out and password reset.
+- Private candidate profile and job preferences.
+- Private PDF/Word resume upload (10 MiB) with short-lived signed viewing links.
+- Search configured Greenhouse, Lever and Ashby boards by keyword, location and workplace type.
+- Profile-based fit estimate using target roles, skills and location. This is a transparent heuristic, not an AI score; salary is not currently parsed from every source.
+- Save jobs and maintain an application status tracker.
+- Authenticated AI cover-letter draft generation using Gemini when `GEMINI_API_KEY` is configured. The candidate reviews and edits the draft; it is never submitted automatically.
+- Responsive bright UI for desktop and mobile.
 
-You can also deploy the Dockerfile to another container host that supports a `PORT` environment variable.
+## Safety and current boundaries
 
-## 4. Current product scope
+- Public job feeds are read-only; JobPilot preserves the employer's official application URL.
+- No CAPTCHA bypass, credential collection, anti-bot circumvention, or automatic real-site application submission.
+- A role is not marked as applied merely because its listing was opened.
+- AI drafts are suggestions and may contain errors; review every factual claim.
+- Resume files are private in Supabase Storage. Do not upload documents you do not want stored with your Supabase project.
 
-Available in the deployed app:
-- Supabase email/password authentication.
-- User-owned candidate profile and job preferences.
-- Private PDF/Word resume upload to a per-user Supabase Storage folder (10 MB limit).
-- Search/filter configured Greenhouse, Lever and Ashby public boards.
-- Transparent profile-based fit estimate using target roles, skills and location (not an AI prediction; salary is not included).
-- Save jobs and track application status.
-- Responsive desktop/mobile interface.
+## Health and diagnostics
 
-Not yet available:
-- Resume upload and parsing.
-- AI relevance ranking and cover-letter generation in the deployed interface.
-- Scheduled background searches and notifications.
-- Gmail integration.
-- Automatic submission to real employer application forms.
+- Health: `GET /api/health`
+- OpenAPI docs: `/docs`
+- Public runtime config: `/config.js` (contains only the public Supabase URL/key)
+- Job search: `GET /api/jobs`
+- AI draft: `POST /api/ai/cover-letter` (requires a valid Supabase access token)
 
-The official employer application page remains the place where candidates complete and submit applications. JobPilot does not claim that opening a listing means an application was submitted.
+## Optional Vercel hosting
+
+Vercel is not the recommended host for this combined Docker/FastAPI application. Keep the full app on Render (or another Docker host) to avoid splitting the API and static assets across providers. A Vercel-only static deployment would not provide the Python API, ATS connectors or AI endpoint.
