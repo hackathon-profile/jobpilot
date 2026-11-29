@@ -72,3 +72,25 @@ $$;
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
 for each row execute procedure public.handle_new_user();
+
+-- Private per-user resume storage (uploads are limited to 10 MiB).
+alter table public.profiles add column if not exists resume_path text;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('candidate-resumes', 'candidate-resumes', false, 10485760,
+        array['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
+on conflict (id) do update set public = false, file_size_limit = 10485760,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "resume owner read" on storage.objects;
+create policy "resume owner read" on storage.objects for select to authenticated
+  using (bucket_id = 'candidate-resumes' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "resume owner upload" on storage.objects;
+create policy "resume owner upload" on storage.objects for insert to authenticated
+  with check (bucket_id = 'candidate-resumes' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "resume owner update" on storage.objects;
+create policy "resume owner update" on storage.objects for update to authenticated
+  using (bucket_id = 'candidate-resumes' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'candidate-resumes' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "resume owner delete" on storage.objects;
+create policy "resume owner delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'candidate-resumes' and (storage.foldername(name))[1] = auth.uid()::text);
