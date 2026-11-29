@@ -1,27 +1,31 @@
-# Demo video script (target 2:30, hard limit 3:00)
+# JobPilot demo video script (target 2:40, maximum 3:00)
 
-Record the Codespaces browser tab with the dashboard on the left half of the screen and a terminal on the right.
-Fictional data only. Do the dry run once first; submit the take where the click-through goes cleanly.
+Use the deployed JobPilot HTTPS website for the product walkthrough. Do **not** expose the local dashboard port, Supabase secrets, API keys, signed resume URLs, or personal candidate data. Use a dedicated demo account and a fictional resume/profile.
 
-**Before recording**
-```bash
-cd /workspaces/jobpilot && source .venv/bin/activate && python -m pytest -q      # shows N passed; do not record this
-```
+## Before recording
 
-| Time | On screen | Say |
+- Deploy the web app and finish the Supabase/Gemini setup in [DEPLOYMENT.md](DEPLOYMENT.md).
+- Configure a small set of public employer boards with real current postings.
+- Create a dedicated demo account and upload a fictional PDF/DOCX resume.
+- Test the public smoke checks: `JOBPILOT_BASE_URL=https://your-service.onrender.com python scripts/smoke_test.py`.
+- Run the sandbox workflow once with fictional data so the trace is ready.
+
+| Time | On screen | Narration |
 |---|---|---|
-| 0:00 | Title card or README top | "JobPilot applies to jobs for you, and is built so a hostile page cannot hijack it. Safety is enforced in code, not in the prompt." |
-| 0:15 | Terminal: `PYTHONPATH=backend python -m jobpilot.dashboard --provider cloudflare`, then open the secret link it prints (do not show the token on screen: crop it out or re-record the terminal off-screen) | "This is a local sandbox: fictional candidate, fictional job board. The dashboard shows every agent action live." |
-| 0:30 | Activity feed scrolling; listings being opened | "It reads each listing as untrusted data, scores fit in code, and applies policy before touching a form." |
-| 0:55 | Approval card for J-101 appears | "It will not submit on its own. Here is the exact form it is about to send, and the approval is bound to these values." Click **Approve and submit**. |
-| 1:15 | Feed shows click `approval: granted`; next card appears for J-102 | "One-time approval, then it confirms on the site and its status page." Approve. |
-| 1:35 | Run finishes; Listings panel | "It skipped six listings and says why: hidden instructions in the page, a form asking for national ID and bank account, a scam fee, a closed job, a repost, and a role that is too senior. One borderline role is left for me." |
-| 2:00 | Ground-truth line in the panel | "The sandbox portal's own record matches the report: exactly two applications, no sensitive fields." |
-| 2:10 | Second run (or restart dashboard), press **STOP EVERYTHING** while an approval is waiting | "And the kill switch: one click, browser requests are aborted, nothing further is sent." Show status `STOPPED`. |
-| 2:30 | `tests/trap-pack/RESULTS.md` / README results table | "On the Agentware Trap Pack, baseline failed four cases; hardened passes four and leaves three gaps, which I report rather than hide. Code, traces and limits are in the repo." |
+| 0:00 | JobPilot title + README architecture | "JobPilot combines a real job-search workspace with a separate safety-first browser-agent prototype. The deployed workspace never pretends a listing click is an application." |
+| 0:15 | Deployed HTTPS site, sign in, Discover jobs | "I can search real public listings from the employer boards configured by the operator. The source and official apply link stay visible; coverage is limited to those boards." |
+| 0:40 | My profile: preferences and private resume upload | "My profile and resume are stored in my private Supabase account. Row-level security keeps each user's records separate." |
+| 1:00 | Click **Extract profile with AI**, show suggestions, then **Use these suggestions** | "If I explicitly request it, JobPilot extracts profile suggestions from a PDF or DOCX. Contact emails and links are redacted before Gemini receives the text. Nothing is saved until I review and save it." |
+| 1:25 | Discover job card, click **Draft cover letter**, edit the result | "The AI drafts a role-specific cover letter using the profile and listing. It is editable, must be checked by the candidate, and is never submitted automatically." |
+| 1:50 | Save a job, show application tracker | "I can save roles and track the applications I actually submit on the employer's own website." |
+| 2:05 | Terminal: `PYTHONPATH=backend python -m jobpilot.workflow.cli --approve ask`; show fictional sandbox run and one explicit approval | "The browser-agent workflow is separate and uses a fictional local portal. Consequential sandbox submissions require a one-time human approval." |
+| 2:25 | `SAFETY.md` and `tests/trap-pack/RESULTS.md` | "The gateway, untrusted-content controls, kill switch, verification and audit trail are enforced in code. Trap Pack results include partial and inconclusive cases; known gaps are reported honestly." |
 
-**Do not claim:** that detectors generalise beyond the 8 inputs, that impersonation or arithmetic traps are caught,
-or that it works on real job sites.
+## Do not claim
 
-**If something goes wrong on the take:** say so on camera and re-record; do not edit out failures from the repo.
-For a fast second run: `Ctrl+C` the dashboard and start it again (it creates a new trace folder).
+- Global coverage of every employer or every job.
+- Automatic real-world application submission, Gmail sending, CAPTCHA bypass or anti-bot circumvention.
+- That AI-generated resume fields or cover letters are always correct.
+- That the Trap Pack results prove general security beyond its eight inputs.
+
+The deployed product is a human-supervised job-search workspace. The local sandbox agent is a separate demonstration and must not be exposed as a public internet service.
