@@ -50,9 +50,8 @@ Use identifiers from the employer's public career page. These are not API keys. 
 - Consent-based AI resume extraction to editable profile suggestions; the user must apply and save suggestions manually.
 - Search configured Greenhouse, Lever and Ashby boards by keyword, location and workplace type.
 - Profile-based fit estimate using target roles, skills and location. This is a transparent heuristic, not an AI score; salary is not currently parsed from every source.
-- Authenticated Gemini cover-letter drafts when `GEMINI_API_KEY` is configured; every draft remains editable and review-only.
 - Save jobs and maintain an application status tracker.
-- Authenticated AI cover-letter draft generation using Gemini when `GEMINI_API_KEY` is configured. The candidate reviews and edits the draft; it is never submitted automatically.
+- Authenticated Gemini cover-letter drafting and AI-assisted PDF/DOCX profile extraction when `GEMINI_API_KEY` is configured. Drafts and profile suggestions are review-only; nothing is automatically saved or submitted.
 - Responsive bright UI for desktop and mobile.
 
 ## Safety and current boundaries
