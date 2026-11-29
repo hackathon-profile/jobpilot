@@ -46,7 +46,8 @@ Use identifiers from the employer's public career page. These are not API keys. 
 
 - Supabase email/password sign-up, sign-in, sign-out and password reset.
 - Private candidate profile and job preferences.
-- Private PDF/Word resume upload (10 MiB) with short-lived signed viewing links.
+- Private PDF/DOCX resume upload (10 MiB) with short-lived signed viewing links.
+- Consent-based AI resume extraction to editable profile suggestions; the user must apply and save suggestions manually.
 - Search configured Greenhouse, Lever and Ashby boards by keyword, location and workplace type.
 - Profile-based fit estimate using target roles, skills and location. This is a transparent heuristic, not an AI score; salary is not currently parsed from every source.
 - Authenticated Gemini cover-letter drafts when `GEMINI_API_KEY` is configured; every draft remains editable and review-only.
@@ -59,7 +60,7 @@ Use identifiers from the employer's public career page. These are not API keys. 
 - Public job feeds are read-only; JobPilot preserves the employer's official application URL.
 - No CAPTCHA bypass, credential collection, anti-bot circumvention, or automatic real-site application submission.
 - A role is not marked as applied merely because its listing was opened.
-- AI drafts are suggestions and may contain errors; review every factual claim.
+- AI drafts and extracted profile suggestions are sent to Google Gemini only after the user clicks the relevant AI action. They may contain errors; review every factual claim.
 - Resume files are private in Supabase Storage. Do not upload documents you do not want stored with your Supabase project.
 
 ## Post-deployment verification
@@ -79,6 +80,7 @@ The script checks the homepage, static JavaScript, health endpoint, OpenAPI rout
 - Public runtime config: `/config.js` (contains only the public Supabase URL/key)
 - Job search: `GET /api/jobs`
 - AI draft: `POST /api/ai/cover-letter` (requires a valid Supabase access token)
+- AI resume parsing: `POST /api/ai/parse-resume` (requires a valid Supabase access token and a private resume path)
 
 ## Optional Vercel hosting
 
