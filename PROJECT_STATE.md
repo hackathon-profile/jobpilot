@@ -5,7 +5,7 @@ Last updated: 2026-11-30. Repository: `hackathon-profile/jobpilot`. Active imple
 ## Current verified state
 
 - The Codespaces test run before the latest AI assistant and API hardening changes: **275 passed**.
-- Latest branch has added a deployable FastAPI web app, Supabase migration, Dockerfile, Render Blueprint, CI workflow, authenticated AI cover-letter endpoint and tests. Run the full test suite and wait for GitHub Actions before merging or deploying this latest revision.
+- Latest branch has added a deployable FastAPI web app, Supabase migration, Dockerfile, Render Blueprint, CI workflow, authenticated AI cover-letter and resume-extraction endpoints, deployment smoke checks and tests. Run the full test suite and wait for GitHub Actions before merging or deploying this latest revision.
 - Pull request #1 targets `main`; it remains open. Do not merge until CI and final review pass.
 - No production Supabase project or Render service has been connected from this repository session. Deployment is prepared, not live.
 
@@ -29,7 +29,7 @@ The sandbox workflow remains separate from the production-facing web app. It use
 1. Create Supabase project and run the SQL migration.
 2. Set `SUPABASE_URL` and public `SUPABASE_ANON_KEY` in Render.
 3. Set `JOBPILOT_ATS_BOARDS` to real public employer board identifiers.
-4. Optionally set `GEMINI_API_KEY` and `LLM_MODEL=gemini-2.5-flash` to enable cover-letter drafts.
+4. Optionally set `GEMINI_API_KEY` and `LLM_MODEL=gemini-2.5-flash` to enable AI writing and resume extraction.
 5. Configure Supabase Auth Site URL and Redirect URLs after Render provides the HTTPS URL.
 6. Verify CI, deploy and test sign-up, profile, resume upload, job search, save/tracker and AI drafting.
 
@@ -39,7 +39,7 @@ The sandbox workflow remains separate from the production-facing web app. It use
 - Current connectors: Greenhouse, Lever and Ashby.
 - Resume upload and AI-assisted PDF/DOCX profile extraction are implemented; scanned-image OCR and legacy `.doc` parsing are not.
 - Fit estimate is a transparent heuristic, not an AI ranking and does not yet score salary/visa sponsorship.
-- AI cover-letter drafting requires a Gemini key and human review.
+- AI cover-letter drafting and resume extraction require a Gemini key and human review.
 - Gmail, scheduled alerts, OCR for scanned resumes, automatic real-world applications and CAPTCHA/anti-bot bypass are not implemented. Automatic real-world application submission is intentionally out of scope.
 
 ## Test and local development
