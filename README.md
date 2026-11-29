@@ -8,7 +8,7 @@ Built for Agentware 2026 — **Browser Agent** track. This repository contains a
 
 - Supabase email/password authentication and password recovery.
 - Private candidate profile and preferences with per-user Row Level Security.
-- Private PDF/Word resume upload to Supabase Storage (10 MiB limit).
+- Private PDF/DOCX resume upload to Supabase Storage (10 MiB limit), with consent-based Gemini extraction into editable profile suggestions.
 - Read-only job search across configured Greenhouse, Lever and Ashby employer boards.
 - Keyword, location and workplace-type filters; 60-second server cache.
 - Transparent profile-based fit estimate (target roles, skills and location).
@@ -95,9 +95,9 @@ See [SAFETY.md](SAFETY.md) and the retained [Trap Pack results](tests/trap-pack/
 ## Current limitations
 
 - Only configured Greenhouse, Lever and Ashby employer boards are supported.
-- No resume parsing, salary extraction across all boards, visa-sponsorship verification or global job index.
+- No OCR for scanned resumes, salary extraction across all boards, visa-sponsorship verification or global job index.
 - Fit estimate is heuristic, not an AI ranking.
-- AI cover-letter drafts require a Gemini key.
+- AI resume extraction and cover-letter drafts require a Gemini key; resume text is sent to Google only when the user explicitly requests extraction.
 - No Gmail integration, scheduled alerts or automatic real-world application submission.
 
 ## License
