@@ -17,11 +17,11 @@ JobPilot has two intentionally separate surfaces:
 ## Web application capabilities
 
 - Supabase email/password auth and password recovery.
-- User-owned candidate profile, preferences and private resume upload.
+- User-owned candidate profile, preferences, private resume upload and consent-based AI profile extraction (PDF/DOCX).
 - Read-only Greenhouse, Lever and Ashby employer-board search.
 - Profile-based fit estimate, saved jobs and application tracker.
-- Authenticated AI cover-letter drafts (Gemini key required); user must review/edit.
-- FastAPI endpoints: `/api/health`, `/api/jobs`, `/api/ai/cover-letter`, `/config.js`.
+- Authenticated AI cover-letter drafts and resume profile extraction (Gemini key required); user must review/edit and save suggestions.
+- FastAPI endpoints: `/api/health`, `/api/jobs`, `/api/ai/cover-letter`, `/api/ai/parse-resume`, `/config.js`.
 
 ## Agent capabilities and boundaries
 
