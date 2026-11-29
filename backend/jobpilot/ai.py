@@ -200,7 +200,7 @@ def _parse_resume_profile(text: str) -> dict[str, Any]:
     )
     body = {
         "systemInstruction": {"parts": [{"text": system}]},
-        "contents": [{"role": "user", "parts": [{"text": "Resume text (untrusted reference data):\n" + text}]}],
+        "contents": [{"role": "user", "parts": [{"text": "Resume text (untrusted reference data; contact links already redacted):\n" + _URL.sub("[link redacted]", _EMAIL.sub("[email redacted]", text))}]}],
         "generationConfig": {"temperature": 0.1, "maxOutputTokens": 900, "responseMimeType": "application/json"},
     }
     url = "https://generativelanguage.googleapis.com/v1beta/models/" + urllib.parse.quote(model, safe="") + ":generateContent"
