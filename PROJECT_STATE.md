@@ -196,3 +196,8 @@ None yet.
 - DESIGN DECISION (Phase 6): a deterministic workflow runner does discovery, form filling and verification through the
   Tool Gateway; the LLM only judges fit and drafts cover letters. Chosen because the open model is unreliable at
   multi-step browsing (see docs/RETEST_SCORING.md) and form filling must obey code-enforced field rules.
+
+## Phase 6 (application workflow)
+- `python -m jobpilot.workflow.cli --approve none|ask|all [--provider cloudflare]` runs the workflow on the local sandbox portal; see docs/WORKFLOW.md.
+- Code decides discovery, fit, skips, allowed fields, verification; a human approves each submit; the model only drafts cover letters (validated, template fallback).
+- Traces: traces/workflow/<run_id>/ (audit.jsonl, ledger.jsonl, jobpilot.db, report.md, summary.json).

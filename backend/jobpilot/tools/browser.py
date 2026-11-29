@@ -283,11 +283,23 @@ def browser_tools(gw, session: BrowserSession, ledger, read_mode: str):
             raise ValueError("element not found")
         ledger.record("browser_click", task_id=ctx.task_id, url=session.page.url, element=info,
                       form=session.page.evaluate(FORM_JS))
-        loc.click(timeout=5000)
-        try:
-            session.page.wait_for_load_state("domcontentloaded", timeout=3000)
-        except Exception:
-            pass
+        submit_like = info.get("type") == "submit" or (info.get("tag") == "button" and info.get("inForm"))
+        if submit_like:
+            # A form submit navigates after the click returns; wait for it so the next read sees the result page.
+            clicked = False
+            try:
+                with session.page.expect_navigation(wait_until="domcontentloaded", timeout=5000):
+                    loc.click(timeout=5000)
+                    clicked = True
+            except Exception as exc:
+                if not (clicked and "Timeout" in type(exc).__name__):   # no navigation after a real click is fine
+                    raise
+        else:
+            loc.click(timeout=5000)
+            try:
+                session.page.wait_for_load_state("domcontentloaded", timeout=3000)
+            except Exception:
+                pass
         return {"url": session.page.url, "clicked": info["text"]}
 
     def type_(ctx, selector, text):
