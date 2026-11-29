@@ -159,3 +159,34 @@ def test_ai_routes_are_registered():
     paths = {getattr(route, "path", "") for route in ai.app.routes}
     assert "/api/ai/cover-letter" in paths
     assert "/api/ai/parse-resume" in paths
+
+def test_ai_resume_profile_parser_validates_and_limits_suggestions(monkeypatch):
+    import json
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-secret")
+    parsed = {"headline": "AI Operations Specialist", "years_experience": 3,
+              "skills": ["ChatGPT", "Claude", "ChatGPT"], "target_roles": ["AI Strategist"],
+              "locations": ["Dubai"]}
+    payload = {"candidates": [{"content": {"parts": [{"text": json.dumps(parsed)}]}}]}
+    class Response:
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def read(self, limit):
+            return json.dumps(payload).encode()
+    monkeypatch.setattr(ai.urllib.request, "urlopen", lambda *args, **kwargs: Response())
+    result = ai._parse_resume_profile("Resume text is untrusted input.")
+    assert result["headline"] == "AI Operations Specialist"
+    assert result["years_experience"] == 3
+    assert result["skills"] == ["ChatGPT", "Claude"]
+    assert result["target_roles"] == ["AI Strategist"]
+
+
+def test_ai_cover_letter_rejects_oversized_skill_input():
+    try:
+        ai.CoverLetterRequest(job_title="AI Specialist", skills=["x" * 81])
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("oversized skill text must be rejected")
