@@ -68,7 +68,7 @@ except ValueError:
 paths = schema.get("paths", {})
 checks.append(check(
     "API schema",
-    status == 200 and "/api/jobs" in paths and "/api/ai/cover-letter" in paths,
+    status == 200 and "/api/jobs" in paths and "/api/ai/cover-letter" in paths and "/api/ai/parse-resume" in paths,
     f"HTTP {status}",
 ))
 
