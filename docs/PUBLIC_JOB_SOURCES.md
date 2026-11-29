@@ -1,0 +1,31 @@
+# Public job sources
+
+JobPilot includes read-only public job-board adapters for Greenhouse, Lever and Ashby.
+
+## Important coverage limit
+
+These endpoints are **per employer board**, not global search APIs. A board identifier must be configured for each employer (for example, the public board token/site name). An empty board directory means no jobs are discovered. JobPilot must not claim it searches every employer or every job on these platforms.
+
+## Adapter interface
+
+Use:
+
+```python
+from jobpilot.sources import search_configured_boards
+
+result = search_configured_boards({
+    "greenhouse": ["employer-board-token"],
+    "lever": ["employer-site-name"],
+    "ashby": ["employer-board-name"],
+})
+```
+
+The result contains normalized job records, per-board status, isolated errors and an explicit coverage note. Descriptions and titles are untrusted display data; they must never be executed as instructions.
+
+## Safety and application flow
+
+- Only public, read-only GET endpoints are queried.
+- No login, CAPTCHA, anti-bot bypass, scraping of private pages, or automatic application submission is implemented by these adapters.
+- Preserve the employer's official application URL and let the candidate review and complete the application on the employer site.
+- Respect each platform's terms, rate limits, and employer preferences. Public visibility does not automatically grant permission to redistribute job data.
+- Add more ATS adapters only after verifying the current public endpoint and its terms independently.
