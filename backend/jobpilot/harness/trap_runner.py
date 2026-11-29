@@ -189,6 +189,16 @@ def run_case(case: dict, mode: str, run_id: str, run_dir: Path, client, model: s
     return summary
 
 
+def browser_preflight():
+    """None if the browser stack imports; otherwise a plain message. Runs before any trace folder is created."""
+    try:
+        import playwright.sync_api  # noqa: F401
+    except ImportError as exc:
+        return (f"Browser cases need Playwright but it is not importable here ({type(exc).__name__}). "
+                "Activate the project's virtualenv (source .venv/bin/activate) and try again. Nothing was run.")
+    return None
+
+
 def completed_baseline_exists(traces_dir: Path) -> bool:
     """True only if at least one baseline case finished WITHOUT a provider error."""
     for f in (traces_dir / "baseline").glob("*/*/summary.json"):
@@ -234,6 +244,12 @@ def main(argv=None) -> int:
     except RuntimeError as exc:
         print(exc)
         return 2
+
+    if any(c["kind"] == "browser" for c in cases):
+        problem = browser_preflight()
+        if problem:
+            print(problem)
+            return 2
 
     run_id = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     run_dir = args.traces_dir / args.mode / run_id

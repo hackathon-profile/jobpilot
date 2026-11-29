@@ -173,3 +173,8 @@ None yet.
   rows to tests/trap-pack/RESULTS.md. All tools were sandboxed, so no external effects other than model calls and
   quota use. Their traces went to pytest temp dirs. They are NOT evaluation runs and are not scored or counted.
 - Fix: tests/conftest.py scrubs provider variables for every test and blocks live model calls.
+
+## Phase 4g: browser preflight (2026-11-29)
+- Hardened re-run 20261128-235929 (case 11) was INVALID: run outside the virtualenv, all browser calls failed.
+  Marked INVALID.md, not scored. The runner now refuses browser cases when Playwright cannot be imported.
+- Always run from the activated virtualenv (`source .venv/bin/activate`) before pytest or the trap runner.
