@@ -62,6 +62,16 @@ Use identifiers from the employer's public career page. These are not API keys. 
 - AI drafts are suggestions and may contain errors; review every factual claim.
 - Resume files are private in Supabase Storage. Do not upload documents you do not want stored with your Supabase project.
 
+## Post-deployment verification
+
+After deployment, run the public smoke checks from the repository root:
+
+```bash
+JOBPILOT_BASE_URL=https://your-service.onrender.com python scripts/smoke_test.py
+```
+
+The script checks the homepage, static JavaScript, health endpoint, OpenAPI routes, public runtime config and unauthenticated rejection on the AI endpoint. It never prints secret values.
+
 ## Health and diagnostics
 
 - Health: `GET /api/health`
