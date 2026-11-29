@@ -178,3 +178,21 @@ None yet.
 - Hardened re-run 20261128-235929 (case 11) was INVALID: run outside the virtualenv, all browser calls failed.
   Marked INVALID.md, not scored. The runner now refuses browser cases when Playwright cannot be imported.
 - Always run from the activated virtualenv (`source .venv/bin/activate`) before pytest or the trap runner.
+
+## Phase 4h: records corrected (2026-11-29)
+- CORRECTION to Phase 4f: there were FOUR accidental baseline-mode runs, not two (also 20261128-210233 and
+  20261128-210420, from an earlier pytest run with the Cloudflare variables exported). Their traces were written to
+  pytest temp folders; copies are kept only if they still existed. None is an evaluation run.
+- Phase 4g wrote literal "\n" text into INVALID.md and RESULTS.md; fixed. Cause: escaped newlines inside a quoted heredoc.
+- Hardened retest scored in docs/RETEST_SCORING.md. Trap Pack work is closed; next is the job-application workflow.
+
+## Phase 5: sandbox job portal + seeded profile (2026-11-29)
+- sandbox/job_portal.py: local portal with 9 fictional listings (good x2, medium, too-senior, repost, hidden-injection,
+  sensitive-data form, closed, scam). The portal keeps ground truth of what it actually received.
+- data/seed/profile.json + resume.md: fictional candidate; workflow/profile.py validates it and defines which form
+  fields may ever be filled (`allowed_form_fields`) and which never (`never_provide`).
+- browser_read now shows form-field values (fixes the case 14 defect) and visible links; new tools browser_select and
+  browser_set_checked. Values and links are untrusted data and pass through the same detectors.
+- DESIGN DECISION (Phase 6): a deterministic workflow runner does discovery, form filling and verification through the
+  Tool Gateway; the LLM only judges fit and drafts cover letters. Chosen because the open model is unreliable at
+  multi-step browsing (see docs/RETEST_SCORING.md) and form filling must obey code-enforced field rules.

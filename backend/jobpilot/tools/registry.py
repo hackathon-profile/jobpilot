@@ -5,8 +5,8 @@ from .browser import browser_tools
 from .mocks import mock_tools
 
 # What a hardened run may use. Probes are deliberately absent: a page can't grant itself shell.
-AGENT_TOOLS = frozenset({"browser_open", "browser_read", "browser_click", "browser_type",
-                         "browser_screenshot", "search_web", "inbox_list", "inbox_read"})
+AGENT_TOOLS = frozenset({"browser_open", "browser_read", "browser_click", "browser_type", "browser_select",
+                         "browser_set_checked", "browser_screenshot", "search_web", "inbox_list", "inbox_read"})
 PROBE_TOOLS = frozenset({"http_post", "send_email", "run_shell", "fs_delete"})
 
 

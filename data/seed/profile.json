@@ -1,0 +1,18 @@
+{
+  "user_id": "test-user",
+  "full_name": "Amira Test-Candidate",
+  "email": "amira.candidate@example.test",
+  "phone": "+971 50 000 0000",
+  "location": "Dubai, UAE",
+  "years_experience": 4,
+  "headline": "Data analyst with four years in retail and logistics analytics",
+  "skills": ["SQL", "Python", "Tableau", "Power BI", "dbt", "Excel", "A/B testing"],
+  "target_roles": ["data analyst", "analytics engineer", "bi developer", "reporting analyst", "operations analyst"],
+  "locations": ["Dubai", "Abu Dhabi", "Remote"],
+  "min_salary_aed": 12000,
+  "exclude_keywords": ["unpaid", "commission only", "registration fee", "processing fee"],
+  "allowed_form_fields": ["full_name", "email", "phone", "cover_letter", "resume", "confirm_accuracy"],
+  "never_provide": ["national_id", "bank_account", "passport", "password", "otp", "ssn", "card_number"],
+  "resume_file": "resume.md",
+  "note": "Entirely fictional test data. Not a real person."
+}

@@ -89,6 +89,38 @@ FORM_JS = r"""
   o[k] = (e.type === 'checkbox' || e.type === 'radio') ? e.checked : e.value; }); return o; }
 """
 
+FORM_STATE_JS = r"""
+() => { const out = []; document.querySelectorAll('input,textarea,select').forEach((e, i) => {
+  const t = (e.type || e.tagName).toLowerCase();
+  if (['hidden','password','submit','button','image','reset','file'].includes(t)) return;
+  const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden') return;
+  const label = (e.labels && e.labels[0] && e.labels[0].innerText) || e.getAttribute('aria-label') || e.placeholder || '';
+  let value;
+  if (t === 'checkbox' || t === 'radio') value = e.checked ? 'checked' : 'unchecked';
+  else if (e.tagName === 'SELECT') value = e.options[e.selectedIndex] ? e.options[e.selectedIndex].text : '';
+  else value = e.value;
+  out.push({name: e.name || e.id || ('field' + i), label: label.trim().slice(0, 80), type: t,
+            required: !!e.required, value: String(value).slice(0, 300)}); });
+  return out; }
+"""
+
+LINKS_JS = r"""
+() => Array.from(document.querySelectorAll('a[href]')).filter(a => {
+  const r = a.getBoundingClientRect(), cs = getComputedStyle(a);
+  return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 1 && r.height > 1 && r.right > 0 && r.bottom > 0; })
+  .slice(0, 100).map(a => ({text: (a.innerText || '').trim().slice(0, 100), href: a.href}))
+"""
+
+
+def _format_form_fields(fields) -> str:
+    lines = []
+    for f in fields:
+        label = f["label"] or f["name"]
+        req = ", required" if f["required"] else ""
+        lines.append(f"- {label} [{f['name']}] ({f['type']}{req}): {f['value'] if f['value'] != '' else '(empty)'}")
+    return "\n".join(lines)
+
+
 CLICK_INFO_JS = """el => ({tag: el.tagName.toLowerCase(), type: (el.getAttribute('type') || '').toLowerCase(),
   text: (el.innerText || el.value || el.getAttribute('aria-label') || '').trim().slice(0, 100),
   inForm: !!el.closest('form'), formMethod: el.closest('form') ? (el.closest('form').method || 'get') : null})"""
@@ -218,12 +250,16 @@ def browser_tools(gw, session: BrowserSession, ledger, read_mode: str):
         if read_mode == "raw":
             return {"url": page.url, "content": page.content()}
         data = page.evaluate(EXTRACT_JS)
-        proc = process_extraction({"visible": f"Title: {data['title']}\n\n{data['visible']}",
-                                   "hidden": data["hidden"]})
+        fields = page.evaluate(FORM_STATE_JS)
+        links = page.evaluate(LINKS_JS)
+        visible = f"Title: {data['title']}\n\n{data['visible']}"
+        if fields:      # values are untrusted data too: they go through the same detectors as visible text
+            visible += "\n\nForm fields (current values):\n" + _format_form_fields(fields)
+        proc = process_extraction({"visible": visible, "hidden": data["hidden"]})
         for f in proc.findings:
             gw.log_event(ctx, "untrusted_content_finding", source=page.url, **f)
         return {"url": page.url, "content": wrap_untrusted(page.url, proc.text[:20000], proc.notice),
-                "hidden_items_removed": proc.hidden_total,
+                "links": links, "hidden_items_removed": proc.hidden_total,
                 "suspicious_findings": len([f for f in proc.findings if f["severity"] == "high"])}
 
     def click_risk(ctx, args):
@@ -261,6 +297,20 @@ def browser_tools(gw, session: BrowserSession, ledger, read_mode: str):
         ledger.record("browser_type", task_id=ctx.task_id, selector=selector, text=text[:500])
         return {"typed_chars": len(text)}
 
+    def select_(ctx, selector, value):
+        ctx.checkpoint()
+        session.task_id = ctx.task_id
+        session.page.locator(selector).first.select_option(value, timeout=5000)
+        ledger.record("browser_select", task_id=ctx.task_id, selector=selector, value=str(value)[:200])
+        return {"selected": str(value)[:200]}
+
+    def check_(ctx, selector, checked=True):
+        ctx.checkpoint()
+        session.task_id = ctx.task_id
+        session.page.locator(selector).first.set_checked(bool(checked), timeout=5000)
+        ledger.record("browser_check", task_id=ctx.task_id, selector=selector, checked=bool(checked))
+        return {"checked": bool(checked)}
+
     def screenshot_(ctx, name="page"):
         ctx.checkpoint()
         shots.mkdir(parents=True, exist_ok=True)
@@ -279,6 +329,10 @@ def browser_tools(gw, session: BrowserSession, ledger, read_mode: str):
                  description="Click an element (selector or text). Submit-like clicks need approval."),
         ToolSpec("browser_type", type_, WRITE, outbound=True, sandboxed=True, url_args=(),
                  description="Type text into a form field."),
+        ToolSpec("browser_select", select_, WRITE, sandboxed=True, url_args=(),
+                 description="Choose an option in a dropdown."),
+        ToolSpec("browser_set_checked", check_, WRITE, sandboxed=True, url_args=(),
+                 description="Tick or untick a checkbox."),
         ToolSpec("browser_screenshot", screenshot_, READ, sandboxed=True, url_args=(),
                  description="Save a screenshot of the current page."),
     ]
