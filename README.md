@@ -24,7 +24,7 @@ Job coverage is limited to the employer boards configured by the operator. This 
 web/ (HTML, CSS, JavaScript)
   └── FastAPI web host (backend/jobpilot/webapp.py)
         ├── read-only ATS adapters (Greenhouse / Lever / Ashby)
-        ├── authenticated Gemini cover-letter endpoint
+        ├── authenticated Gemini cover-letter and resume-profile extraction endpoints
         └── Supabase Auth + RLS + private Storage (browser client)
 
 Sandbox browser agent (separate)
@@ -39,7 +39,7 @@ Sandbox browser agent (separate)
 1. Create a Supabase project and run [the migration](supabase/migrations/202611300001_initial_jobpilot.sql) in its SQL Editor.
 2. Create a Render Blueprint from this repository; Render uses [render.yaml](render.yaml) and the [Dockerfile](Dockerfile).
 3. Configure `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `JOBPILOT_ATS_BOARDS` in Render.
-4. Optionally add `GEMINI_API_KEY` to enable AI cover-letter drafts.
+4. Optionally add `GEMINI_API_KEY` to enable AI cover-letter drafts and resume profile extraction.
 5. Add the deployed HTTPS URL to Supabase Auth Site URL and Redirect URLs.
 6. Open the deployed URL, create an account and test the workspace.
 
