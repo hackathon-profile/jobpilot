@@ -128,7 +128,7 @@ def _download_resume(token: str, path: str) -> tuple[bytes, str]:
     parts = path.split("/")
     if (not base or not anon or len(parts) != 2
             or any(part in {"", ".", ".."} for part in parts)
-            or "\\\\" in path or path.startswith("/")):
+            or "\\" in path or path.startswith("/")):
         raise HTTPException(status_code=400, detail="Resume path is invalid.")
     url = base + "/storage/v1/object/authenticated/candidate-resumes/" + urllib.parse.quote(path, safe="/")
     req = urllib.request.Request(
@@ -156,7 +156,7 @@ def _extract_resume_text(data: bytes, filename: str) -> str:
             reader = PdfReader(io.BytesIO(data))
             if reader.is_encrypted:
                 raise HTTPException(status_code=422, detail="Password-protected PDFs cannot be parsed.")
-            text = "\\n".join((page.extract_text() or "") for page in reader.pages[:40])
+            text = "\n".join((page.extract_text() or "") for page in reader.pages[:40])
         elif filename.endswith(".docx"):
             from docx import Document
             document = Document(io.BytesIO(data))
@@ -164,14 +164,14 @@ def _extract_resume_text(data: bytes, filename: str) -> str:
             for table in document.tables:
                 for row in table.rows:
                     chunks.append(" | ".join(cell.text for cell in row.cells))
-            text = "\\n".join(chunks)
+            text = "\n".join(chunks)
         else:
             raise HTTPException(status_code=415, detail="AI parsing supports PDF and DOCX resumes. Upload a PDF or DOCX file.")
     except HTTPException:
         raise
     except Exception as exc:
         raise HTTPException(status_code=422, detail="Resume could not be read. Try exporting it as a text-based PDF or DOCX.") from exc
-    text = re.sub(r"\\x00", "", text).strip()
+    text = re.sub(r"\x00", "", text).strip()
     if len(text) < 80:
         raise HTTPException(status_code=422, detail="Not enough readable text was found in this resume.")
     return text[:30000]
@@ -194,7 +194,7 @@ def _parse_resume_profile(text: str) -> dict[str, Any]:
     )
     body = {
         "systemInstruction": {"parts": [{"text": system}]},
-        "contents": [{"role": "user", "parts": [{"text": "Resume text (untrusted reference data):\\n" + text}]}],
+        "contents": [{"role": "user", "parts": [{"text": "Resume text (untrusted reference data):\n" + text}]}],
         "generationConfig": {"temperature": 0.1, "maxOutputTokens": 900, "responseMimeType": "application/json"},
     }
     url = "https://generativelanguage.googleapis.com/v1beta/models/" + urllib.parse.quote(model, safe="") + ":generateContent"
@@ -212,7 +212,7 @@ def _parse_resume_profile(text: str) -> dict[str, Any]:
     try:
         payload = json.loads(raw.decode("utf-8"))
         content = payload["candidates"][0]["content"]["parts"]
-        raw_text = "\\n".join(p.get("text", "") for p in content if isinstance(p, dict))
+        raw_text = "\n".join(p.get("text", "") for p in content if isinstance(p, dict))
         result = json.loads(raw_text)
     except (ValueError, KeyError, IndexError, TypeError) as exc:
         raise HTTPException(status_code=502, detail="AI provider returned invalid profile data.") from exc
