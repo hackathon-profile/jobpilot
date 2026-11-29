@@ -201,3 +201,6 @@ None yet.
 - `python -m jobpilot.workflow.cli --approve none|ask|all [--provider cloudflare]` runs the workflow on the local sandbox portal; see docs/WORKFLOW.md.
 - Code decides discovery, fit, skips, allowed fields, verification; a human approves each submit; the model only drafts cover letters (validated, template fallback).
 - Traces: traces/workflow/<run_id>/ (audit.jsonl, ledger.jsonl, jobpilot.db, report.md, summary.json).
+
+## Phase 7 (dashboard)
+- `PYTHONPATH=backend python -m jobpilot.dashboard` serves the live monitor on port 8765 and runs the workflow; submissions wait for a click. See docs/DASHBOARD.md.
