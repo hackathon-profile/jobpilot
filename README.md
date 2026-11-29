@@ -9,7 +9,7 @@ Built for Agentware 2026 — **Browser Agent** track. This repository contains a
 - Supabase Google OAuth authentication.
 - Private candidate profile and preferences with per-user Row Level Security.
 - Private PDF/DOCX resume upload to Supabase Storage (10 MiB limit), with consent-based Gemini extraction into editable profile suggestions.
-- Read-only job search across configured Greenhouse, Lever and Ashby employer boards.
+- Read-only job search across Greenhouse, Lever, Ashby, SmartRecruiters and Recruitee employer boards, plus global public feeds from Arbeitnow and Remotive.
 - Keyword, location and workplace-type filters; 60-second server cache.
 - Transparent profile-based fit estimate (target roles, skills and location).
 - Save jobs and track application status.
@@ -50,7 +50,7 @@ Full instructions, security notes and environment setup: [docs/DEPLOYMENT.md](do
 Set `JOBPILOT_ATS_BOARDS` to JSON containing public employer board identifiers:
 
 ```json
-{"greenhouse":["company-board-token"],"lever":["company-site-name"],"ashby":["company-board-name"]}
+{"greenhouse":["company-board-token"],"lever":["company-site-name"],"ashby":["company-board-name"],"smartrecruiters":["company-id"],"recruitee":["company-subdomain"],"arbeitnow":["all"],"remotive":["all"]}
 ```
 
 These are public board names, not credentials. Configure up to 10 boards per source. See [docs/PUBLIC_JOB_SOURCES.md](docs/PUBLIC_JOB_SOURCES.md) for supported endpoints and limitations.
@@ -98,7 +98,7 @@ See [SAFETY.md](SAFETY.md) and the retained [Trap Pack results](tests/trap-pack/
 - No OCR for scanned resumes, salary extraction across all boards, visa-sponsorship verification or global job index.
 - Fit estimate is heuristic, not an AI ranking.
 - AI resume extraction and cover-letter drafts require a Gemini key; relevant profile, job-description or resume text is sent to Google Gemini only after the user clicks the relevant AI action. Resume emails and links are redacted before extraction.
-- No Gmail integration, scheduled alerts or automatic real-world application submission.
+- No Gmail integration, scheduled alerts or automatic real-world application submission. Other ATS platforms such as Workday, iCIMS, Taleo, Jobvite and Teamtailor require separate integration work or employer-specific access.
 
 ## License
 
