@@ -139,3 +139,7 @@ def frontend(path: str):
     if path and candidate.is_file() and WEB.resolve() in candidate.parents:
         return FileResponse(candidate)
     return FileResponse(WEB / "index.html")
+
+
+# Register optional AI routes on the same FastAPI application.
+from . import ai as _ai  # noqa: E402,F401
