@@ -9,6 +9,7 @@ import argparse
 import sys
 import threading
 import time
+import os
 from datetime import datetime, timezone
 
 from ..security import KillSwitch
@@ -46,8 +47,16 @@ def main(argv=None) -> int:
     kill = KillSwitch()
     broker = ApprovalBroker(timeout_s=args.approval_timeout, kill=kill)
     dash = DashboardServer(out, broker, kill, port=args.port).start()
-    print(f"Dashboard (secret link, do not share): {dash.open_url}")
-    print(f"In Codespaces: open port {args.port} from the Ports tab and add  /?t=<the part after ?t= above>")
+    # Print the complete forwarded URL in Codespaces; users should not have to
+    # manually copy the secret query onto the forwarded port URL.
+    codespace = os.environ.get("CODESPACE_NAME")
+    forwarding_domain = os.environ.get("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN")
+    if codespace and forwarding_domain:
+        forwarded_url = f"https://{codespace}-{args.port}.{forwarding_domain}/?t={dash.token}"
+        print(f"Dashboard (open this complete secret link; do not share): {forwarded_url}")
+    else:
+        print(f"Dashboard (secret link, do not share): {dash.open_url}")
+        print("Open this exact URL in your browser. Do not use the port's bare URL.")
     print(f"Run {run_id}: submissions wait for your click. Ctrl+C to quit.")
     result = {}
 
