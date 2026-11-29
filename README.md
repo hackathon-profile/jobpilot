@@ -6,7 +6,7 @@ Built for Agentware 2026 — **Browser Agent** track. This repository contains a
 
 ## Product features
 
-- Supabase email/password authentication and password recovery.
+- Supabase Google OAuth authentication.
 - Private candidate profile and preferences with per-user Row Level Security.
 - Private PDF/DOCX resume upload to Supabase Storage (10 MiB limit), with consent-based Gemini extraction into editable profile suggestions.
 - Read-only job search across configured Greenhouse, Lever and Ashby employer boards.
