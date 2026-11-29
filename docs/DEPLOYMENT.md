@@ -39,6 +39,7 @@ Available in the deployed app:
 - User-owned candidate profile and job preferences.
 - Private PDF/Word resume upload to a per-user Supabase Storage folder (10 MB limit).
 - Search/filter configured Greenhouse, Lever and Ashby public boards.
+- Transparent profile-based fit estimate using target roles, skills and location (not an AI prediction; salary is not included).
 - Save jobs and track application status.
 - Responsive desktop/mobile interface.
 
