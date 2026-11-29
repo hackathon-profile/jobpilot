@@ -57,7 +57,7 @@ def _generate_cover_letter(data: CoverLetterRequest) -> str:
     key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
     if not key:
         raise HTTPException(status_code=503, detail="AI writing is not configured yet. Add GEMINI_API_KEY in deployment settings.")
-    model = os.environ.get("LLM_MODEL", "gemini-3.8-flash")
+    model = os.environ.get("LLM_MODEL", "gemini-2.5-flash")
     if not model.startswith("gemini") or not _MODEL.fullmatch(model):
         model = "gemini-3.8-flash"
     system = (
