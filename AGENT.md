@@ -31,6 +31,6 @@
 `security/` gateway, approvals, egress, kill switch, audit, redaction, untrusted-content handling.
 `tools/` browser and mock tools. `sandbox/` fixture server, job portal (ground truth), ledger.
 `workflow/` profile, listing parser, matching, cover letter, runner, store, approval broker, CLI.
-`dashboard/` monitor. `agent/` provider adapters and loop. `harness/` Trap Pack runner.
+`dashboard/` monitor and authenticated read-only ATS listings API. `sources/` public Greenhouse, Lever and Ashby employer-board adapters. `agent/` provider adapters and loop. `harness/` Trap Pack runner.
 
-Fictional data only: `data/seed/profile.json` (Amira Test-Candidate), `backend/jobpilot/sandbox/portal_data.py`.
+The sandbox candidate and portal remain fictional: `data/seed/profile.json` (Amira Test-Candidate), `backend/jobpilot/sandbox/portal_data.py`. Public ATS connectors read only configured employer boards; they do not submit applications. See `docs/PUBLIC_JOB_SOURCES.md`.
