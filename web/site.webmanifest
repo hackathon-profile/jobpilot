@@ -1,0 +1,10 @@
+{
+  "name": "JobPilot",
+  "short_name": "JobPilot",
+  "description": "Your personal job-search workspace.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f9fc",
+  "theme_color": "#315efb",
+  "icons": [{"src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+}
