@@ -37,6 +37,7 @@ You can also deploy the Dockerfile to another container host that supports a `PO
 Available in the deployed app:
 - Supabase email/password authentication.
 - User-owned candidate profile and job preferences.
+- Private PDF/Word resume upload to a per-user Supabase Storage folder (10 MB limit).
 - Search/filter configured Greenhouse, Lever and Ashby public boards.
 - Save jobs and track application status.
 - Responsive desktop/mobile interface.
