@@ -1,6 +1,6 @@
 # Public job sources
 
-JobPilot includes read-only public job-board adapters for Greenhouse, Lever and Ashby, exposed through the deployed FastAPI web API and the local sandbox dashboard.
+JobPilot includes read-only public job-board adapters for Greenhouse, Lever, Ashby, SmartRecruiters and Recruitee, plus global public feeds from Arbeitnow and Remotive, exposed through the deployed FastAPI web API and the local sandbox dashboard.
 
 ## Important coverage limit
 
@@ -11,10 +11,10 @@ These endpoints are **per employer board**, not global search APIs. A board iden
 Set this backend environment variable (in Codespaces, use a Codespaces secret or export it in the terminal; the value is configuration, not an API credential):
 
 ```bash
-export JOBPILOT_ATS_BOARDS='{"greenhouse":["employer-board-token"],"lever":["employer-site-name"],"ashby":["employer-board-name"]}'
+export JOBPILOT_ATS_BOARDS='{"greenhouse":["employer-board-token"],"lever":["employer-site-name"],"ashby":["employer-board-name"],"smartrecruiters":["company-id"],"recruitee":["company-subdomain"],"arbeitnow":["all"],"remotive":["all"]}'
 ```
 
-Use only board identifiers you have verified from the employer's official careers page. The API accepts at most 10 board identifiers per provider.
+Use only board identifiers you have verified from the employer's official careers page. The API accepts at most 10 identifiers per provider. For the global feeds, use the literal identifier `all`.
 
 ## Deployed web API
 
@@ -23,6 +23,8 @@ Set `JOBPILOT_ATS_BOARDS` in the Render (or other backend host) environment. The
 The separate local sandbox monitor also has a read-only listings endpoint for development; it is not required for the deployed website.
 
 ## Adapter interface
+
+SmartRecruiters and Recruitee still require a company-specific identifier. Arbeitnow and Remotive are global public feeds, not employer-specific ATS endpoints; Remotive focuses on remote work. These feeds improve breadth but do not guarantee local UAE/security coverage. Workday, iCIMS, Taleo, Jobvite, Teamtailor and other systems do not share one universal public API; each requires separate verification or employer-specific access.
 
 For direct Python use:
 
@@ -33,6 +35,10 @@ result = search_configured_boards({
     "greenhouse": ["employer-board-token"],
     "lever": ["employer-site-name"],
     "ashby": ["employer-board-name"],
+    "smartrecruiters": ["company-id"],
+    "recruitee": ["company-subdomain"],
+    "arbeitnow": ["all"],
+    "remotive": ["all"],
 })
 ```
 
