@@ -137,7 +137,6 @@ def _download_resume(token: str, path: str) -> tuple[bytes, str]:
     try:
         with urllib.request.urlopen(req, timeout=20) as response:
             data = response.read(10 * 1024 * 1024 + 1)
-            content_type = response.headers.get("Content-Type", "")
     except urllib.error.HTTPError as exc:
         if exc.code in {401, 403, 404}:
             raise HTTPException(status_code=404, detail="Resume was not found in your private account storage.") from exc
