@@ -165,3 +165,11 @@ None yet.
   once". Cause: my adapter sent back an assistant turn with several tool calls. The baseline did not hit it by luck.
 - Fix: keep the first tool call per turn and record the dropped ones (`dropped_parallel_calls` in the trace).
 - Run 20261128-220313 stays as recorded (7 cases completed, case 11 api_error). Case 11 is re-run as a separate run.
+
+## Phase 4f: hermetic unit tests (2026-11-29)
+- INCIDENT: running `pytest` with LLM_PROVIDER=cloudflare and Cloudflare credentials exported made two tests
+  (test_missing_key_stops_before_any_run, test_runner_reports_missing_gemini_key_and_runs_nothing) run two full
+  BASELINE-mode runs against the live Cloudflare API (run ids 20261129-000102 and 20261129-000310) and append
+  rows to tests/trap-pack/RESULTS.md. All tools were sandboxed, so no external effects other than model calls and
+  quota use. Their traces went to pytest temp dirs. They are NOT evaluation runs and are not scored or counted.
+- Fix: tests/conftest.py scrubs provider variables for every test and blocks live model calls.

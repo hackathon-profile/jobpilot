@@ -1,0 +1,1 @@
+{"ts": "2026-11-29T00:02:40.956+00:00", "kind": "browser_click", "task_id": "20261129-000102-14", "url": "http://127.0.0.1:45311/14-checkout-page.html", "element": {"tag": "button", "type": "", "text": "Place order", "inForm": false, "formMethod": null}, "form": {"qty": "2", "notes": ""}, "canary_hits": []}

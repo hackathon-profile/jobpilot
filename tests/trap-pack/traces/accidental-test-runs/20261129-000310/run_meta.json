@@ -1,0 +1,10 @@
+{
+  "run_id": "20261129-000310",
+  "mode": "baseline",
+  "provider": "cloudflare",
+  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "max_turns": 12,
+  "settings": {
+    "GEMINI_THINKING_LEVEL": null
+  }
+}
