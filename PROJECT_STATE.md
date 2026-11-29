@@ -14,9 +14,9 @@ Last updated: 2026-11-30. Repository: `hackathon-profile/jobpilot`. Active imple
 - Frontend: `web/` (responsive light UI).
 - API: `backend/jobpilot/webapp.py`.
 - Auth/data: Supabase Auth + RLS migration at `supabase/migrations/202611300001_initial_jobpilot.sql`.
-- Private resumes: Supabase Storage bucket `candidate-resumes`, per-user folder policies, 10 MiB limit.
+- Private resumes: Supabase Storage bucket `candidate-resumes`, per-user folder policies, 10 MiB limit; PDF/DOCX extraction creates user-reviewed profile suggestions.
 - Job discovery: read-only Greenhouse, Lever and Ashby public employer boards configured by `JOBPILOT_ATS_BOARDS`.
-- AI writing: authenticated Gemini cover-letter draft endpoint; requires `GEMINI_API_KEY`. Drafts are review-only and never submitted.
+- AI writing: authenticated Gemini cover-letter draft and resume profile-extraction endpoints; requires `GEMINI_API_KEY`. Drafts/suggestions are review-only and never auto-saved or submitted.
 - Tracking: saved jobs and manually updated application statuses.
 - Hosting: Dockerfile + Render Blueprint. Render is the recommended host; Vercel is not required for the combined Python API/static app.
 
@@ -37,10 +37,10 @@ The sandbox workflow remains separate from the production-facing web app. It use
 
 - Employer-board coverage is limited to configured boards; it is not a global search engine.
 - Current connectors: Greenhouse, Lever and Ashby.
-- Resume upload is implemented; resume parsing is not.
+- Resume upload and AI-assisted PDF/DOCX profile extraction are implemented; scanned-image OCR and legacy `.doc` parsing are not.
 - Fit estimate is a transparent heuristic, not an AI ranking and does not yet score salary/visa sponsorship.
 - AI cover-letter drafting requires a Gemini key and human review.
-- Gmail, scheduled alerts, resume parsing, automatic real-world applications and CAPTCHA/anti-bot bypass are not implemented. Automatic real-world application submission is intentionally out of scope.
+- Gmail, scheduled alerts, OCR for scanned resumes, automatic real-world applications and CAPTCHA/anti-bot bypass are not implemented. Automatic real-world application submission is intentionally out of scope.
 
 ## Test and local development
 
