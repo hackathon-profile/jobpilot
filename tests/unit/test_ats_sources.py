@@ -58,3 +58,42 @@ def test_source_failures_do_not_stop_other_boards():
     assert len(result["errors"]) == 1
     assert result["sources"][0]["status"] == "ok"
     assert result["jobs"] == []
+
+
+def test_smartrecruiters_normalizes_public_jobs():
+    payload = {"content": [{
+        "id": "sr-1", "name": "Security Officer",
+        "location": {"city": "Dubai", "country": "UAE"},
+        "ref": "https://jobs.smartrecruiters.com/acme/sr-1",
+        "department": {"label": "Operations"},
+        "jobAd": {"sections": {"jobDescription": {"text": "<p>Security operations</p>"}}},
+    }]}
+    with patch.object(ats, "_get_json", return_value=payload):
+        jobs = ats.search_smartrecruiters("acme")
+    assert jobs[0].title == "Security Officer"
+    assert jobs[0].location == "Dubai, UAE"
+    assert jobs[0].description == "Security operations"
+
+
+def test_recruitee_normalizes_public_offers():
+    payload = {"offers": [{
+        "id": 7, "title": "Facilities Assistant", "slug": "facilities-assistant",
+        "location": {"city": "Dubai", "country": "UAE"}, "description": "Facilities work",
+    }]}
+    with patch.object(ats, "_get_json", return_value=payload):
+        jobs = ats.search_recruitee("acme")
+    assert jobs[0].title == "Facilities Assistant"
+    assert jobs[0].apply_url == "https://acme.recruitee.com/o/facilities-assistant"
+
+
+def test_global_feed_adapters_normalize_jobs():
+    arbeitnow = {"data": [{"slug": "job-1", "title": "Guard", "url": "https://example.com/job-1",
+                           "location": "Dubai", "remote": False, "description": "Guard role"}]}
+    remotive = {"jobs": [{"id": 9, "title": "Remote Engineer", "url": "https://example.com/job-2",
+                          "company_name": "Example", "description": "Engineering", "publication_date": "today"}]}
+    with patch.object(ats, "_get_json", side_effect=[arbeitnow, remotive]):
+        a = ats.search_arbeitnow()
+        r = ats.search_remotive()
+    assert a[0].title == "Guard"
+    assert a[0].location == "Dubai"
+    assert r[0].workplace_type == "Remote"
