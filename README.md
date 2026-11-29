@@ -97,7 +97,7 @@ See [SAFETY.md](SAFETY.md) and the retained [Trap Pack results](tests/trap-pack/
 - Only configured Greenhouse, Lever and Ashby employer boards are supported.
 - No OCR for scanned resumes, salary extraction across all boards, visa-sponsorship verification or global job index.
 - Fit estimate is heuristic, not an AI ranking.
-- AI resume extraction and cover-letter drafts require a Gemini key; resume text is sent to Google only when the user explicitly requests extraction.
+- AI resume extraction and cover-letter drafts require a Gemini key; relevant profile, job-description or resume text is sent to Google Gemini only after the user clicks the relevant AI action. Resume emails and links are redacted before extraction.
 - No Gmail integration, scheduled alerts or automatic real-world application submission.
 
 ## License
