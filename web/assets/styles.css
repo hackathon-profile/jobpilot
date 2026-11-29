@@ -6,3 +6,6 @@
 
 .password-form{display:grid;grid-template-columns:minmax(180px,1fr) auto;align-items:end;gap:12px;max-width:560px}.password-form label{display:grid;gap:7px;font-size:12px;font-weight:700;color:#566176}.password-form input{width:100%;padding:12px 13px;border:1px solid #dfe5ef;border-radius:9px;background:#fff;color:#172033}.account-security{border-top:1px solid var(--line);padding-top:20px;margin-top:20px}@media(max-width:640px){.password-form{grid-template-columns:1fr}}
 .resume-suggestions{margin-top:14px;padding:16px;background:#f7f9ff;border:1px solid #dfe7f5;border-radius:10px}.resume-suggestions h4{margin:0 0 12px;font:700 14px Manrope,sans-serif}.resume-suggestions p{margin:7px 0;font-size:12px;line-height:1.5;color:#4d5870}.resume-suggestions button{margin-top:10px}
+
+/* Google OAuth sign-in button */
+.google-button{display:flex;align-items:center;justify-content:center;gap:12px;background:#fff!important;color:#3c4043!important;border:1px solid #dadce0!important;box-shadow:0 1px 2px #00000012;font-weight:600;transition:background .15s ease,box-shadow .15s ease,border-color .15s ease}.google-button:hover{background:#f8faff!important;border-color:#c6cbd3!important;box-shadow:0 2px 5px #0000001a}.google-button:focus-visible{outline:3px solid #4285f455;outline-offset:2px}.google-icon{display:block;width:20px;height:20px;flex:0 0 20px}
