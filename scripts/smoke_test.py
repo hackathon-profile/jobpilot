@@ -52,11 +52,11 @@ config_text = raw.decode("utf-8", "replace")
 checks.append(check(
     "public runtime config",
     status == 200 and "supabaseUrl" in config_text and "supabaseAnonKey" in config_text
-    and "SUPABASE_SERVICE_ROLE_KEY" not in config_text,
+    and "SUPABASE_SERVICE_ROLE_KEY" not in config_text\n    and (not os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or os.environ["SUPABASE_SERVICE_ROLE_KEY"] not in config_text),
     f"HTTP {status}; service-role name absent",
 ))
 
-status, raw = request("/openapi.json")
+status, raw = request("/favicon.svg")\nchecks.append(check("favicon", status == 200 and b"<svg" in raw, f"HTTP {status}"))\n\nstatus, raw = request("/openapi.json")
 try:
     schema = json.loads(raw)
 except ValueError:
@@ -73,7 +73,7 @@ status, _ = request(
     method="POST",
     body={"job_title": "Smoke test role"},
 )
-checks.append(check("AI endpoint rejects unauthenticated calls", status == 401, f"HTTP {status}"))
+checks.append(check("AI cover-letter endpoint rejects unauthenticated calls", status == 401, f"HTTP {status}"))\n\nstatus, _ = request("/api/ai/parse-resume", method="POST", body={"resume_path": "not-a-valid-user/path.pdf"})\nchecks.append(check("AI resume endpoint rejects unauthenticated calls", status == 401, f"HTTP {status}"))
 
 if not all(checks):
     sys.exit(1)
