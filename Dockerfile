@@ -8,9 +8,9 @@ WORKDIR /app
 
 RUN groupadd --system jobpilot && useradd --system --gid jobpilot --create-home jobpilot
 
-COPY backend/requirements.txt /app/backend/requirements.txt
+COPY backend/requirements-web.txt /app/backend/requirements-web.txt
 RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir -r /app/backend/requirements.txt
+    && pip install --no-cache-dir -r /app/backend/requirements-web.txt
 
 COPY --chown=jobpilot:jobpilot backend /app/backend
 COPY --chown=jobpilot:jobpilot web /app/web
