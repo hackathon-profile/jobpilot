@@ -143,3 +143,7 @@ def frontend(path: str):
 
 # Register optional AI routes on the same FastAPI application.
 from . import ai as _ai  # noqa: E402,F401
+
+
+# Register Gmail OAuth routes.
+from . import gmail as _gmail  # noqa: E402,F401
