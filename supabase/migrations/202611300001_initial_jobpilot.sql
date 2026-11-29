@@ -42,6 +42,9 @@ create table if not exists public.applications (
   updated_at timestamptz not null default now(),
   unique(user_id, job_key)
 );
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.profiles, public.saved_jobs, public.applications to authenticated;
+
 alter table public.profiles enable row level security;
 alter table public.saved_jobs enable row level security;
 alter table public.applications enable row level security;
