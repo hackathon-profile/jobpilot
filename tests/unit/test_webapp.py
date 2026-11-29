@@ -50,3 +50,35 @@ def test_webapp_rejects_unsupported_source_configuration(monkeypatch):
         assert exc.status_code == 500
     else:
         raise AssertionError("unsupported source must fail closed")
+
+def test_public_jobs_cache_and_normalizes_on_site_filter(monkeypatch):
+    monkeypatch.setenv("JOBPILOT_ATS_BOARDS", '{"greenhouse":["cache-sample"]}')
+    webapp._CACHE.update(config=None, expires=0, result=None)
+    calls = []
+    sample = {
+        "jobs": [{"title": "Operations", "description": "", "company_board": "cache-sample",
+                  "location": "Dubai", "workplace_type": "On-site",
+                  "apply_url": "https://boards.greenhouse.io/cache-sample/jobs/3"}],
+        "sources": [], "errors": []
+    }
+    def source(config):
+        calls.append(config)
+        return sample.copy() | {"jobs": list(sample["jobs"])}
+    monkeypatch.setattr(webapp, "search_configured_boards", source)
+    first = webapp.jobs(q="", location="", workplace="onsite")
+    second = webapp.jobs(q="", location="", workplace="on-site")
+    assert len(first["jobs"]) == 1
+    assert len(second["jobs"]) == 1
+    assert len(calls) == 1
+    assert first["cache_seconds"] == 60
+
+
+def test_public_jobs_rejects_empty_board_list(monkeypatch):
+    monkeypatch.setenv("JOBPILOT_ATS_BOARDS", '{"greenhouse":[]}')
+    webapp._CACHE.update(config=None, expires=0, result=None)
+    try:
+        webapp.jobs(q="", location="", workplace="")
+    except HTTPException as exc:
+        assert exc.status_code == 500
+    else:
+        raise AssertionError("empty board list must be rejected")
