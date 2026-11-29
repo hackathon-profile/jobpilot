@@ -26,7 +26,7 @@ The browser receives only `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Never expose a
    - `SUPABASE_URL`
    - `SUPABASE_ANON_KEY` (public anon/publishable key)
    - `JOBPILOT_ATS_BOARDS` (JSON board identifiers; see below)
-5. To enable AI cover-letter drafts, add `GEMINI_API_KEY` as a secret in Render's Environment settings. Optionally set `LLM_MODEL=gemini-2.5-flash`. AI writing remains disabled with a clear message until the key is configured.
+5. To enable AI cover-letter drafts and resume profile extraction, add `GEMINI_API_KEY` as a secret in Render's Environment settings. Optionally set `LLM_MODEL=gemini-2.5-flash`. AI writing remains disabled with a clear message until the key is configured.
 6. Deploy and wait for `/api/health` to return HTTP 200.
 7. Add the deployed HTTPS URL to Supabase Auth's Site URL and Redirect URLs, then create an account.
 
