@@ -75,7 +75,7 @@ Model keys are optional (the cover letter falls back to a template). For the Clo
 
 ## Deploy the JobPilot web app
 
-A responsive web application is available in `web/`, served by FastAPI in `backend/jobpilot/webapp.py`. It includes Supabase email/password authentication, a private candidate profile, configured-employer job search, saved jobs and an application tracker. User-owned records are protected by Supabase Row Level Security.
+A responsive web application is available in `web/`, served by FastAPI in `backend/jobpilot/webapp.py`. Deployment instructions: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). It includes Supabase email/password authentication, a private candidate profile, configured-employer job search, saved jobs and an application tracker. User-owned records are protected by Supabase Row Level Security.
 
 1. Create a Supabase project and run `supabase/migrations/202611300001_initial_jobpilot.sql` in its SQL Editor.
 2. Configure the deployment environment with `SUPABASE_URL`, `SUPABASE_ANON_KEY` (the public anon/publishable key), and `JOBPILOT_ATS_BOARDS` (JSON containing employer board identifiers).
