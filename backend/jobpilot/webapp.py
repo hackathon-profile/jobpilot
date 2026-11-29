@@ -74,7 +74,7 @@ def _load_public_jobs(raw: str) -> dict[str, Any]:
             config = json.loads(raw)
         except json.JSONDecodeError as exc:
             raise HTTPException(status_code=500, detail="Server job-source configuration is invalid JSON.") from exc
-        if not isinstance(config, dict) or not config or set(config) - {"greenhouse", "lever", "ashby"}:
+        if not isinstance(config, dict) or not config or set(config) - {"greenhouse", "lever", "ashby", "smartrecruiters", "recruitee", "arbeitnow", "remotive"}:
             raise HTTPException(status_code=500, detail="Configure one or more supported public job-board sources.")
         if any(
             not isinstance(boards, list)
@@ -106,7 +106,7 @@ def jobs(
             detail="Job sources are not configured. Add employer board IDs to JOBPILOT_ATS_BOARDS.",
         )
     result = _load_public_jobs(raw)
-    needle = q.casefold().strip()
+    needles = [part.strip().casefold() for part in q.split(",") if part.strip()]
     place = location.casefold().strip()
     mode = _normal(workplace)
     filtered = []
@@ -121,7 +121,7 @@ def jobs(
             or (mode == "onsite" and job_mode in {"office", "inperson", "onpremise"})
         )
         if (
-            (not needle or needle in searchable)
+            (not needles or any(term in searchable for term in needles))
             and (not place or place in str(job.get("location") or "").casefold())
             and mode_match
         ):
