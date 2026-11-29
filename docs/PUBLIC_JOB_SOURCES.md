@@ -18,7 +18,7 @@ Use only board identifiers you have verified from the employer's official career
 
 ## Deployed web API
 
-Set `JOBPILOT_ATS_BOARDS` in the Render (or other backend host) environment. The authenticated web workspace calls `GET /api/jobs` after the user signs in. Results are cached for 60 seconds. The board configuration stays server-side and is never sent to the browser. The endpoint returns real listings from configured public boards only.
+Set `JOBPILOT_ATS_BOARDS` in the Render (or other backend host) environment. The signed-in web workspace calls `GET /api/jobs`. This endpoint returns only public job listings and does not expose private candidate data. Results are cached for 60 seconds. The board configuration stays server-side and is never sent to the browser. The endpoint returns real listings from configured public boards only.
 
 The separate local sandbox monitor also has a read-only listings endpoint for development; it is not required for the deployed website.
 
