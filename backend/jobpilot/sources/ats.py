@@ -161,12 +161,127 @@ def search_ashby(board: str) -> list[JobPosting]:
     return out
 
 
+
+def search_smartrecruiters(company: str) -> list[JobPosting]:
+    """Fetch public SmartRecruiters postings for one company identifier."""
+    company = _board(company)
+    url = f"https://api.smartrecruiters.com/v1/companies/{urllib.parse.quote(company)}/postings?limit=100"
+    payload = _get_json(url)
+    rows = payload.get("content", []) if isinstance(payload, dict) else None
+    if not isinstance(rows, list):
+        raise SourceError("SmartRecruiters response did not contain a postings list")
+    out = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        job_id = str(row.get("id") or "")
+        if not job_id:
+            continue
+        loc = row.get("location") or {}
+        location = ", ".join(str(loc.get(k) or "") for k in ("city", "region", "country")) if isinstance(loc, dict) else str(loc)
+        apply_url = str(row.get("ref") or f"https://jobs.smartrecruiters.com/{company}/{job_id}")
+        if not apply_url.startswith("https://"):
+            continue
+        department = row.get("department") or {}
+        out.append(JobPosting(
+            "smartrecruiters", job_id, company, str(row.get("name") or ""),
+            location.strip(", "), "", _text((row.get("jobAd") or {}).get("sections", {}).get("jobDescription", {}).get("text", "")),
+            apply_url, str(row.get("releasedDate") or ""),
+            str(department.get("label") or "") if isinstance(department, dict) else str(department),
+        ))
+    return out
+
+
+def search_recruitee(company: str) -> list[JobPosting]:
+    """Fetch public Recruitee career-site offers for one company subdomain."""
+    company = _board(company)
+    payload = _get_json(f"https://{urllib.parse.quote(company)}.recruitee.com/api/offers")
+    rows = payload.get("offers", []) if isinstance(payload, dict) else None
+    if not isinstance(rows, list):
+        raise SourceError("Recruitee response did not contain an offers list")
+    out = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        job_id = str(row.get("id") or "")
+        if not job_id:
+            continue
+        loc = row.get("location") or {}
+        if isinstance(loc, dict):
+            location = ", ".join(str(loc.get(k) or "") for k in ("city", "country")).strip(", ")
+        else:
+            location = str(loc)
+        link = str(row.get("careers_url") or "")
+        if not link.startswith("https://"):
+            slug = str(row.get("slug") or "")
+            link = f"https://{company}.recruitee.com/o/{urllib.parse.quote(slug)}" if slug else ""
+        if not link.startswith("https://"):
+            continue
+        out.append(JobPosting(
+            "recruitee", job_id, company, str(row.get("title") or ""),
+            location, "", _text(row.get("description") or row.get("description_html") or ""),
+            link, str(row.get("updated_at") or ""), str(row.get("department") or ""),
+        ))
+    return out
+
+
+def search_arbeitnow(_: str = "all") -> list[JobPosting]:
+    """Fetch public listings from the Arbeitnow job-board API (global feed)."""
+    payload = _get_json("https://www.arbeitnow.com/api/job-board-api")
+    rows = payload.get("data", []) if isinstance(payload, dict) else None
+    if not isinstance(rows, list):
+        raise SourceError("Arbeitnow response did not contain a jobs list")
+    out = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        job_id = str(row.get("slug") or row.get("id") or "")
+        link = str(row.get("url") or "")
+        if not job_id or not link.startswith("https://"):
+            continue
+        tags = row.get("tags") or []
+        out.append(JobPosting(
+            "arbeitnow", job_id, "global", str(row.get("title") or ""),
+            str(row.get("location") or ""), "Remote" if row.get("remote") else "",
+            _text(row.get("description") or ""), link, str(row.get("created_at") or ""),
+            ", ".join(str(x) for x in tags[:8]) if isinstance(tags, list) else "",
+        ))
+    return out
+
+
+def search_remotive(_: str = "all") -> list[JobPosting]:
+    """Fetch public remote listings from Remotive (global remote feed)."""
+    payload = _get_json("https://remotive.com/api/remote-jobs?limit=100")
+    rows = payload.get("jobs", []) if isinstance(payload, dict) else None
+    if not isinstance(rows, list):
+        raise SourceError("Remotive response did not contain a jobs list")
+    out = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        job_id = str(row.get("id") or "")
+        link = str(row.get("url") or "")
+        if not job_id or not link.startswith("https://"):
+            continue
+        out.append(JobPosting(
+            "remotive", job_id, str(row.get("company_name") or "Remotive"),
+            str(row.get("title") or ""), str(row.get("candidate_required_location") or "Remote"),
+            "Remote", _text(row.get("description") or ""), link,
+            str(row.get("publication_date") or ""), str(row.get("category") or ""),
+        ))
+    return out
+
+
 def search_configured_boards(config: dict[str, list[str]]) -> dict[str, Any]:
     """Query configured boards independently; one failing employer won't stop others."""
     adapters = {
         "greenhouse": search_greenhouse,
         "lever": search_lever,
         "ashby": search_ashby,
+        "smartrecruiters": search_smartrecruiters,
+        "recruitee": search_recruitee,
+        "arbeitnow": search_arbeitnow,
+        "remotive": search_remotive,
     }
     jobs: list[JobPosting] = []
     sources: list[dict[str, str]] = []
@@ -192,5 +307,5 @@ def search_configured_boards(config: dict[str, list[str]]) -> dict[str, Any]:
         "jobs": [job.to_dict() for job in jobs],
         "sources": sources,
         "errors": errors,
-        "coverage_note": "Results cover only the configured employer boards, not every employer using these ATS platforms.",
+        "coverage_note": "Results combine configured employer boards with public job feeds; coverage is not exhaustive and depends on each provider.",
     }
