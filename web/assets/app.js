@@ -33,6 +33,7 @@ function renderAgent(){
   main.append(node("p","job-description","Status: Ready to apply · Review the employer requirements before submitting."));
   const open=node("a","button primary","Open official application");open.href=item.apply_url||"#";open.target="_blank";open.rel="noopener noreferrer";actions.append(open);
   const done=node("button","button secondary","I submitted this");done.addEventListener("click",()=>confirmAgentSubmission(item.job_key));actions.append(done);
+  const captcha=node("button","button secondary","CAPTCHA required");captcha.addEventListener("click",()=>stopForCaptcha(item.job_key));actions.append(captcha);
   const skip=node("button","button save-button","Skip");skip.addEventListener("click",()=>skipAgentJob(item.job_key));actions.append(skip);
   c.append(main,actions);box.append(c);
  });
@@ -42,7 +43,7 @@ async function confirmAgentSubmission(jobKey){
  const r=await db.from("applications").update({status:"applied",updated_at:new Date().toISOString()}).eq("user_id",user.id).eq("job_key",jobKey);
  if(r.error)return notify(r.error.message);await collections();renderAgent();notify("Application marked as submitted.");
 }
-async function skipAgentJob(jobKey){
+async function stopForCaptcha(jobKey){\n if(!window.confirm("Did the employer application page stop and require a CAPTCHA? JobPilot will pause this application and keep it in History."))return;\n const r=await db.from("applications").update({status:"captcha",updated_at:new Date().toISOString()}).eq("user_id",user.id).eq("job_key",jobKey);\n if(r.error)return notify(r.error.message);await collections();renderAgent();notify("Stopped — CAPTCHA required. Complete the CAPTCHA manually; JobPilot will not bypass it.");\n}\nasync function skipAgentJob(jobKey){
  const r=await db.from("applications").update({status:"skipped",updated_at:new Date().toISOString()}).eq("user_id",user.id).eq("job_key",jobKey);
  if(r.error)return notify(r.error.message);await collections();renderAgent();notify("Job skipped and saved in History; it will not be shown again.");
 }
