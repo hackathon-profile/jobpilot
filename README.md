@@ -90,7 +90,7 @@ The `ask` mode requires an explicit human decision for each sandbox submission. 
 - Sandbox submissions require exact, one-time human approval and independent confirmation.
 - Public ATS connectors are read-only.
 - The agent can search, filter, rank and queue jobs, but external employer applications remain user-submitted. Opening a listing never changes its status to applied.
-- Gmail OAuth is optional and separate from the application agent. Recruiter outreach is not available until the Google OAuth branding and sensitive-scope verification issues are resolved.
+- Gmail connection is displayed as **Coming Soon** and disabled in the demo UI. The backend groundwork is separate from the job agent; recruiter outreach and email sending are not available until Google OAuth branding and sensitive-scope verification are resolved.
 - AI-generated documents may be wrong; candidates must review every factual claim before use.
 - The browser receives only Supabase public configuration. Never expose a service-role key.
 
