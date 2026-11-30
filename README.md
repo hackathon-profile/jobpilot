@@ -39,7 +39,7 @@ Sandbox browser agent (separate)
 
 **Recommended host: Render** (Docker + FastAPI + static assets in one service). Vercel is not required for this architecture; a Vercel-only static deployment would still need a separate Python API host.
 
-1. Create a Supabase project and run every SQL migration in `supabase/migrations/` in filename order in its SQL Editor.
+1. Create a Supabase project and run **all three SQL migrations** in `supabase/migrations/` in filename order in its SQL Editor: `202611300001_initial_jobpilot.sql`, `202611300002_gmail_connections.sql`, then `202611300003_job_history.sql`. The third migration is required for durable discovery/history statuses.
 2. Create a Render Blueprint from this repository; Render uses [render.yaml](render.yaml) and the [Dockerfile](Dockerfile).
 3. Configure `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `JOBPILOT_ATS_BOARDS` in Render.
 4. Optionally add `GEMINI_API_KEY` to enable AI cover-letter drafts and resume profile extraction.
@@ -98,7 +98,7 @@ See [SAFETY.md](SAFETY.md) and the retained [Trap Pack results](tests/trap-pack/
 
 ## Current limitations
 
-- Only configured Greenhouse, Lever and Ashby employer boards are supported.
+- Job search is limited to the configured public sources listed above; coverage is not exhaustive.
 - No OCR for scanned resumes, salary extraction across all boards, visa-sponsorship verification or global job index.
 - Fit estimate is heuristic, not an AI ranking.
 - AI resume extraction and cover-letter drafts require a Gemini key; relevant profile, job-description or resume text is sent to Google Gemini only after the user clicks the relevant AI action. Resume emails and links are redacted before extraction.
