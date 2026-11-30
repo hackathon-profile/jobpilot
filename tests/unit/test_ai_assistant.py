@@ -45,7 +45,7 @@ def test_cover_letter_requires_ai_key(monkeypatch):
         ai._generate_cover_letter(payload)
     except HTTPException as exc:
         assert exc.status_code == 503
-        assert "GEMINI_API_KEY" in exc.detail
+        assert "Cloudflare Workers AI credentials" in exc.detail
     else:
         raise AssertionError("missing AI key must fail clearly")
 
