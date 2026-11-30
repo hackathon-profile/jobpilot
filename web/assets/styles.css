@@ -9,3 +9,4 @@
 
 /* Google OAuth sign-in button */
 .google-button{display:flex;align-items:center;justify-content:center;gap:12px;background:#fff!important;color:#3c4043!important;border:1px solid #dadce0!important;box-shadow:0 1px 2px #00000012;font-weight:600;transition:background .15s ease,box-shadow .15s ease,border-color .15s ease}.google-button:hover{background:#f8faff!important;border-color:#c6cbd3!important;box-shadow:0 2px 5px #0000001a}.google-button:focus-visible{outline:3px solid #4285f455;outline-offset:2px}.google-icon{display:block;width:20px;height:20px;flex:0 0 20px}
+.agent-controls .form-grid{margin:18px 0}.agent-controls #start-agent{margin-right:12px}.agent-controls .form-message{display:inline-block;margin-top:10px}.job-actions a{text-align:center;text-decoration:none}
