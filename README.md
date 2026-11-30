@@ -13,8 +13,9 @@ Built for Agentware 2026 — **Browser Agent** track. This repository contains a
 - Keyword, location and workplace-type filters; 60-second server cache.
 - Transparent profile-based fit estimate (target roles, skills and location).
 - Save jobs and track application status.
-- Profile-driven application agent: search configured boards using role, location and workplace filters; rank matches; deduplicate existing applications; and build a persistent one-by-one review queue.
-- Agent dashboard with queued and user-confirmed submitted states; skipped jobs are removed from the queue. The agent never claims an application was submitted just because an employer page was opened.
+- Profile-driven job discovery agent: search configured boards using role, location and workplace filters; rank matches; deduplicate against persistent history; and build a one-by-one queue.
+- Durable application history: first-seen jobs, saved/queued jobs, confirmed applications, interview/offer/rejected outcomes, skipped jobs, CAPTCHA stops and failures have distinct statuses. Previously seen or skipped jobs are not presented as new opportunities.
+- Agent dashboard separates the active queue from durable history. Skipping a job retains its record, and opening an employer page never counts as an application.
 - Authenticated Gemini cover-letter drafts when `GEMINI_API_KEY` is configured. Drafts are editable and require human review.
 - Responsive, bright desktop/mobile interface.
 
@@ -38,7 +39,7 @@ Sandbox browser agent (separate)
 
 **Recommended host: Render** (Docker + FastAPI + static assets in one service). Vercel is not required for this architecture; a Vercel-only static deployment would still need a separate Python API host.
 
-1. Create a Supabase project and run [the migration](supabase/migrations/202611300001_initial_jobpilot.sql) in its SQL Editor.
+1. Create a Supabase project and run every SQL migration in `supabase/migrations/` in filename order in its SQL Editor.
 2. Create a Render Blueprint from this repository; Render uses [render.yaml](render.yaml) and the [Dockerfile](Dockerfile).
 3. Configure `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `JOBPILOT_ATS_BOARDS` in Render.
 4. Optionally add `GEMINI_API_KEY` to enable AI cover-letter drafts and resume profile extraction.
@@ -103,7 +104,9 @@ See [SAFETY.md](SAFETY.md) and the retained [Trap Pack results](tests/trap-pack/
 - AI resume extraction and cover-letter drafts require a Gemini key; relevant profile, job-description or resume text is sent to Google Gemini only after the user clicks the relevant AI action. Resume emails and links are redacted before extraction.
 - Gmail OAuth connect/disconnect is implemented as an optional integration using the `gmail.send` and `gmail.readonly` scopes, but recruiter outreach and message sending are not enabled (Coming soon). Google verification is pending: the current Render subdomain is not owned by the project operator and the homepage must be publicly viewable without login. Before broad public Gmail access, configure a custom domain, verify domain ownership, publish a public product homepage, verify branding and submit the sensitive-scope request for Google review. Gmail is not required for the job-search agent.
 - The agent does not submit forms on external employer sites. It queues relevant jobs, opens official application pages and records a submission only after the user confirms. No CAPTCHA bypass, anti-bot circumvention or fabricated application status.
-- No scheduled background job scanning or automatic real-world application submission. Other ATS platforms such as Workday, iCIMS, Taleo, Jobvite and Teamtailor require separate integration work or employer-specific access.
+- The current web agent performs on-demand discovery only: there is not yet a persistent daily scheduler/Render Cron worker.
+- The current deployed agent does not automatically submit applications to real employer sites. Public ATS adapters are read-only; browser submission requires employer-specific adapters and policy checks. CAPTCHA is never bypassed. The sandbox Playwright workflow is separate and uses fictional local data.
+- Other ATS platforms such as Workday, iCIMS, Taleo, Jobvite and Teamtailor require separate integration work or employer-specific access.
 
 ## License
 
