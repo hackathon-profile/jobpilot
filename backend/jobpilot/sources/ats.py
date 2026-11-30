@@ -76,9 +76,9 @@ def _text(value: Any) -> str:
         value = value.get("content") or value.get("text") or ""
     if not isinstance(value, str):
         return ""
-    value = re.sub(r"<(script|style)\\b[^>]*>.*?</\\1>", " ", value, flags=re.I | re.S)
+    value = re.sub(r"<(script|style)\b[^>]*>.*?</\1>", " ", value, flags=re.I | re.S)
     value = re.sub(r"<[^>]+>", " ", value)
-    return re.sub(r"\\s+", " ", unescape(value)).strip()[:12000]
+    return re.sub(r"\s+", " ", unescape(value)).strip()[:12000]
 
 
 def _location(value: Any) -> str:
