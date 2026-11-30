@@ -56,7 +56,7 @@ async function startAgent(){
   const params=new URLSearchParams({q:keywords.join(", "),location:$("agent-location").value.trim(),workplace:$("agent-workplace").value});
   const response=await fetch("/api/jobs?"+params),data=await response.json();if(!response.ok)throw Error(data.detail||"Job search failed.");
   $("agent-found").textContent=(data.jobs||[]).length;
-  const exclude=$("agent-exclude").value.toLowerCase().split(",").map(x=>x.trim()).filter(Boolean),minimum=Number($("agent-min-score").value),existing=new Set(apps.filter(x=>x.status!=="discovered").map(x=>x.job_key));
+  const exclude=$("agent-exclude").value.toLowerCase().split(",").map(x=>x.trim()).filter(Boolean),minimum=Number($("agent-min-score").value),existing=new Set([...apps.filter(x=>x.status!=="discovered").map(x=>x.job_key),...saved.map(x=>x.job_key)]);
   const matches=(data.jobs||[]).filter(job=>!exclude.some(term=>(job.title+" "+(job.description||"")).toLowerCase().includes(term))).map(job=>({job,score:fit(job)?.score??0})).filter(x=>x.score>=minimum&&!existing.has(key(x.job))).sort((a,b)=>b.score-a.score).slice(0,Number($("agent-limit").value));
   if(!matches.length){status.textContent="No new jobs matched these filters. Try broader keywords or a lower match threshold.";renderAgent();return;}
   let added=0;
