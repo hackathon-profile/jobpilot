@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: jobpilot
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: JOBPILOT_ATS_BOARDS
+        sync: false

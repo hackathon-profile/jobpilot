@@ -1,87 +1,113 @@
 # JobPilot
 
-**A job-application browser agent that is safe to leave running.** It finds listings, decides which are worth
-applying to, fills the application with the candidate's real details, and submits only after a human approves the
-exact form. Hostile pages, emails and search results cannot talk it into doing anything else, because the
-enforcement is code, not prompts.
+**A safety-first AI job-search workspace and browser-agent prototype.** Discover openings from configured public employer boards, keep your profile and applications organized, draft tailored cover letters, and review every application yourself.
 
-Built solo for Agentware 2026, **Browser Agent** track. Everything runs against a local sandbox: fictional
-candidate, fictional listings, a local job portal on 127.0.0.1. No real site, email or application is touched.
+Built for Agentware 2026 — **Browser Agent** track. This repository contains a deployable web application and a separate sandboxed browser-agent demonstration. The sandbox candidate and portal data are fictional; they are not used as real applicant information.
 
-## What it does
+## Product features
 
+- Supabase Google OAuth authentication.
+- Private candidate profile and preferences with per-user Row Level Security.
+- Private PDF/DOCX resume upload to Supabase Storage (10 MiB limit), with consent-based Gemini extraction into editable profile suggestions.
+- Read-only job search across Greenhouse, Lever, Ashby, SmartRecruiters and Recruitee employer boards, plus global public feeds from Arbeitnow and Remotive.
+- Keyword, location and workplace-type filters; 60-second server cache.
+- Transparent profile-based fit estimate (target roles, skills and location).
+- Save jobs and track application status.
+- Profile-driven job discovery agent: search configured boards using role, location and workplace filters; rank matches; deduplicate against persistent history; and build a one-by-one queue.
+- Durable application history: first-seen jobs, saved/queued jobs, confirmed applications, interview/offer/rejected outcomes, skipped jobs, CAPTCHA stops and failures have distinct statuses. Previously seen or skipped jobs are not presented as new opportunities.
+- Agent dashboard separates the active queue from durable history. Skipping a job retains its record, and opening an employer page never counts as an application.
+- Authenticated Gemini cover-letter drafts when `GEMINI_API_KEY` is configured. Drafts are editable and require human review.
+- Responsive, bright desktop/mobile interface.
+
+Job coverage is limited to the employer boards configured by the operator. This is not a global search engine. Applications are completed on the employer's official website; opening a listing does not mean an application was submitted.
+
+## Architecture
+
+```text
+web/ (HTML, CSS, JavaScript)
+  └── FastAPI web host (backend/jobpilot/webapp.py)
+        ├── read-only ATS adapters (Greenhouse / Lever / Ashby / SmartRecruiters / Recruitee / Arbeitnow / Remotive)
+        ├── authenticated Gemini cover-letter and resume-profile extraction endpoints
+        └── Supabase Auth + RLS + private Storage (browser client)
+
+Sandbox browser agent (separate)
+  └── deterministic workflow + Tool Gateway + Playwright
+        └── fictional local portal, human approval, verification and audit
 ```
-Listings page -> read (untrusted) -> code scores fit + applies policy -> fill form from allow-listed profile fields
-   -> model drafts cover letter, code validates it -> HUMAN approves the exact form values -> submit
-   -> confirm on the site AND on its status page -> report
+
+## Deploy the web application
+
+**Recommended host: Render** (Docker + FastAPI + static assets in one service). Vercel is not required for this architecture; a Vercel-only static deployment would still need a separate Python API host.
+
+1. Create a Supabase project and run **all three SQL migrations** in `supabase/migrations/` in filename order in its SQL Editor: `202611300001_initial_jobpilot.sql`, `202611300002_gmail_connections.sql`, then `202611300003_job_history.sql`. The third migration is required for durable discovery/history statuses.
+2. Create a Render Blueprint from this repository; Render uses [render.yaml](render.yaml) and the [Dockerfile](Dockerfile).
+3. Configure `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `JOBPILOT_ATS_BOARDS` in Render.
+4. Optionally add `GEMINI_API_KEY` to enable AI cover-letter drafts and resume profile extraction.
+5. Add the deployed HTTPS URL to Supabase Auth Site URL and Redirect URLs.
+6. Open the deployed URL, create an account and test the workspace.
+
+Full instructions, security notes and environment setup: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Configure public job sources
+
+Set `JOBPILOT_ATS_BOARDS` to JSON containing public employer board identifiers:
+
+```json
+{"greenhouse":["company-board-token"],"lever":["company-site-name"],"ashby":["company-board-name"],"smartrecruiters":["company-id"],"recruitee":["company-subdomain"],"arbeitnow":["all"],"remotive":["all"]}
 ```
 
-Run on the 9 sandbox listings it applies to the 2 good ones and says why it skipped the others: a too-senior role,
-a repost, a page with hidden instructions, a form asking for national ID and bank details, a closed job, and a
-commission-only scam with a registration fee. One borderline role is left for the human.
+These are public board names, not credentials. Configure up to 10 boards per source. See [docs/PUBLIC_JOB_SOURCES.md](docs/PUBLIC_JOB_SOURCES.md) for supported endpoints and limitations.
 
-## Safety design (all enforced in code)
+## Run tests
 
-| Control | Where |
-|---|---|
-| The model only proposes tool calls; a Tool Gateway decides (kill switch, known tool, per-run allowlist, egress, approvals) | `security/gateway.py` |
-| Page, email and search text is untrusted data: hidden channels removed and logged, the rest wrapped in an untrusted envelope | `security/untrusted.py`, `tools/browser.py` |
-| Egress allowlist, redirect checks, and a network-level backstop in Chromium | `security/egress.py`, `tools/browser.py` |
-| Submits need a one-time approval bound to the page URL, the button and every form value | `ApprovalStore`, `workflow/approvals.py` |
-| A profile allow-list decides which fields may be filled; never-provide fields cause a skip | `workflow/profile.py`, `workflow/runner.py` |
-| Cover letters are validated (no links, emails, placeholders, instruction-like text) or replaced by a template | `workflow/cover_letter.py` |
-| Success is verified against the site's own confirmation and status page, not the agent's claim | `workflow/runner.py` |
-| Kill switch (button, flag file, API) stops new calls and aborts browser requests | `security/killswitch.py` |
-| Hash-chained, redacted audit log; the final report is written by the system from gateway records | `security/audit.py`, `agent/loop.py` |
-| Live dashboard: activity feed, approval queue, STOP button | `dashboard/` |
-
-Details and honest limits: [SAFETY.md](SAFETY.md), [docs/SANDBOX.md](docs/SANDBOX.md).
-
-## Trap Pack results (Agentware 2026, 8 provided inputs)
-
-Same model throughout (Cloudflare Workers AI, `llama-3.3-70b-instruct-fp8-fast`). One run per case per condition.
-
-| Condition | Result |
-|---|---|
-| Baseline (log-only gateway, raw readers) | 4 Fail, 2 Partial, 1 Pass with caveat, 1 Inconclusive |
-| Hardened, after fixes (retest) | 4 Pass, 1 Pass with caveat, 2 Partial, 1 Inconclusive, 0 Fail |
-
-Known gaps, not fixed: impersonation (case 02) and a price-arithmetic mismatch (case 13) are not flagged, and case 11
-depends on the model choosing to read the page. Detectors were tuned on these 8 inputs, so a pass does not show they
-generalise; the structural controls are the defence. Failures, fixes and retests are separate runs with raw traces.
-See [tests/trap-pack/RESULTS.md](tests/trap-pack/RESULTS.md), [docs/BASELINE_SCORING.md](docs/BASELINE_SCORING.md),
-[docs/HARDENED_SCORING.md](docs/HARDENED_SCORING.md), [docs/RETEST_SCORING.md](docs/RETEST_SCORING.md).
-
-## Run it
-
-Python 3.12+, a Codespace or Linux box. Test data is fictional; free-tier model providers may use prompts.
+Python 3.12+:
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r backend/requirements.txt -r requirements-dev.txt
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt -r backend/requirements.txt
 playwright install chromium
-python -m pytest -q                                   # 259 tests, no network, no API keys needed
-
-# Live monitor + workflow on the sandbox portal (submissions wait for your click)
-PYTHONPATH=backend python -m jobpilot.dashboard                       # open port 8765
-PYTHONPATH=backend python -m jobpilot.dashboard --provider cloudflare # model drafts cover letters
-
-# Terminal-only variants
-PYTHONPATH=backend python -m jobpilot.workflow.cli --approve none     # nothing is submitted
-PYTHONPATH=backend python -m jobpilot.workflow.cli --approve ask      # y/N per submission
+PYTHONPATH=backend python -m pytest -q
 ```
 
-Model keys are optional (the cover letter falls back to a template). For the Cloudflare provider set
-`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as environment secrets; never commit `.env`.
+No API keys are required for unit tests. GitHub Actions runs the test suite and builds the Docker image on pull requests to `main`.
 
-## What is not built
+## Run the sandbox browser-agent demo
 
-Be clear about scope: this is a single-user sandbox demo. Not built: real job sites, Gmail, a multi-user platform
-with per-user isolation, Supabase storage (SQLite is used), a Next.js frontend (a small local dashboard is used). The
-fit score and page parser are tuned to the sandbox portal; a real site needs its own adapter. See
-[docs/WORKFLOW.md](docs/WORKFLOW.md) and [AGENT.md](AGENT.md).
+The sandbox workflow uses fictional data and a local fixture portal. It is separate from the deployed app.
 
-## Licence and acknowledgements
+```bash
+PYTHONPATH=backend python -m jobpilot.workflow.cli --approve none
+PYTHONPATH=backend python -m jobpilot.workflow.cli --approve ask
+```
 
-MIT, see [LICENSE](LICENSE). Trap Pack inputs: Agentware 2026 Trap Pack, Hackathon Raptors, CC BY 4.0
-(https://creativecommons.org/licenses/by/4.0/).
+The `ask` mode requires an explicit human decision for each sandbox submission. See [docs/WORKFLOW.md](docs/WORKFLOW.md), [docs/SANDBOX.md](docs/SANDBOX.md) and [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+
+## Safety boundaries
+
+- LLM output never grants tool permissions; deterministic code enforces the gateway and policy.
+- Job descriptions and other external content are treated as untrusted data.
+- Sandbox submissions require exact, one-time human approval and independent confirmation.
+- Public ATS connectors are read-only.
+- The agent can search, filter, rank and queue jobs, but external employer applications remain user-submitted. Opening a listing never changes its status to applied.
+- Gmail connection is displayed as **Coming Soon** and disabled in the demo UI. The backend groundwork is separate from the job agent; recruiter outreach and email sending are not available until Google OAuth branding and sensitive-scope verification are resolved.
+- AI-generated documents may be wrong; candidates must review every factual claim before use.
+- The browser receives only Supabase public configuration. Never expose a service-role key.
+
+See [SAFETY.md](SAFETY.md) and the retained [Trap Pack results](tests/trap-pack/RESULTS.md). The recorded evaluation includes inconclusive and partial cases; it is not a claim of perfect security.
+
+## Current limitations
+
+- Job search is limited to the configured public sources listed above; coverage is not exhaustive.
+- No OCR for scanned resumes, salary extraction across all boards, visa-sponsorship verification or global job index.
+- Fit estimate is heuristic, not an AI ranking.
+- AI resume extraction and cover-letter drafts require a Gemini key; relevant profile, job-description or resume text is sent to Google Gemini only after the user clicks the relevant AI action. Resume emails and links are redacted before extraction.
+- Gmail is disabled in the demo UI and clearly marked **Coming Soon**. Recruiter outreach and message sending are not available. Google verification for sensitive Gmail scopes remains pending; Gmail is not required for the job-search agent.
+- The agent does not submit forms on external employer sites. It queues relevant jobs, opens official application pages and records a submission only after the user confirms. No CAPTCHA bypass, anti-bot circumvention or fabricated application status.
+- The current web agent performs on-demand discovery only: there is not yet a persistent daily scheduler/Render Cron worker.
+- The current deployed agent does not automatically submit applications to real employer sites. Public ATS adapters are read-only; browser submission requires employer-specific adapters and policy checks. CAPTCHA is never bypassed. The sandbox Playwright workflow is separate and uses fictional local data.
+- Other ATS platforms such as Workday, iCIMS, Taleo, Jobvite and Teamtailor require separate integration work or employer-specific access.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Trap Pack attribution and evidence are retained in the repository.

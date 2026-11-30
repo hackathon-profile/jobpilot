@@ -16,14 +16,17 @@ from __future__ import annotations
 
 import hmac
 import json
+import os
 import secrets
 import threading
+import time
 from http.cookies import SimpleCookie
 from urllib.parse import parse_qs, urlsplit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from .page import PAGE
+from ..sources.ats import search_configured_boards
 
 TAIL = 150
 SHOWN_ARGS = ("url", "selector", "text", "value", "checked")
@@ -70,6 +73,9 @@ class DashboardServer:
     def __init__(self, out_dir, broker, kill, host="127.0.0.1", port=0):
         self.out_dir, self.broker, self.kill = Path(out_dir), broker, kill
         self.token = secrets.token_urlsafe(24)
+        self._jobs_cache = None
+        self._jobs_cache_at = 0.0
+        self._jobs_lock = threading.Lock()
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -111,6 +117,8 @@ class DashboardServer:
                     return self._send(403, '{"error":"forbidden: open the URL printed in the terminal"}')
                 if parts.path == "/api/state":
                     self._send(200, json.dumps(outer.state(), default=str))
+                elif parts.path == "/api/jobs":
+                    self._send(*outer.jobs_response())
                 else:
                     self._send(404, '{"error":"not found"}')
 
@@ -152,6 +160,33 @@ class DashboardServer:
     def stop(self):
         self.httpd.shutdown()
         self.httpd.server_close()
+
+    def jobs_response(self):
+        """Return cached public ATS results for explicitly configured employer boards."""
+        raw = os.environ.get("JOBPILOT_ATS_BOARDS", "").strip()
+        if not raw:
+            return 200, json.dumps({
+                "jobs": [], "sources": [], "errors": [],
+                "configured": False,
+                "setup": 'Set JOBPILOT_ATS_BOARDS to JSON, e.g. {"greenhouse":["board-token"],"lever":["site-name"],"ashby":["board-name"]}.',
+                "coverage_note": "No employer boards are configured. This is not a global job search.",
+            })
+        with self._jobs_lock:
+            if self._jobs_cache is not None and time.monotonic() - self._jobs_cache_at < 60:
+                return 200, json.dumps(self._jobs_cache)
+            try:
+                config = json.loads(raw)
+            except json.JSONDecodeError:
+                return 400, json.dumps({"error": "JOBPILOT_ATS_BOARDS must contain valid JSON"})
+            if not isinstance(config, dict) or set(config) - {"greenhouse", "lever", "ashby"}:
+                return 400, json.dumps({"error": "Configure only greenhouse, lever and ashby board lists"})
+            if any(not isinstance(v, list) or len(v) > 10 or any(not isinstance(x, str) for x in v)
+                   for v in config.values()):
+                return 400, json.dumps({"error": "Each source must contain a list of at most 10 board identifiers"})
+            result = search_configured_boards(config)
+            result["configured"] = True
+            self._jobs_cache, self._jobs_cache_at = result, time.monotonic()
+            return 200, json.dumps(result)
 
     def state(self) -> dict:
         summary = None

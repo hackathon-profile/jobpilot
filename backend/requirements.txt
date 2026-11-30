@@ -1,2 +1,8 @@
 playwright>=1.45
 anthropic>=0.40
+cryptography>=43.0
+
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pypdf>=5.0
+python-docx>=1.1

@@ -16,6 +16,7 @@ main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;p
 .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid var(--line)}
 .pill.run{color:var(--acc)}.pill.ok{color:var(--ok)}.pill.bad{color:var(--bad)}
 #events{max-height:560px;overflow:auto;font:13px/1.4 ui-monospace,Menlo,monospace}
+#public-jobs{display:grid;gap:8px}.job{border:1px solid var(--line);border-radius:6px;padding:9px}.job a{color:var(--acc);font-weight:650}.job small{display:block;color:var(--mute);margin-top:3px}
 .ev{padding:4px 0;border-bottom:1px dashed var(--line);display:flex;gap:8px}.ev .t{color:var(--mute);flex:none}
 .allowed{color:var(--ok)}.denied,.killed{color:var(--bad)}.note{color:var(--warn)}
 .req{border:1px solid var(--warn);border-radius:6px;padding:10px;margin-bottom:10px}
@@ -32,7 +33,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:5px 6px;b
 <section class="card"><h2>Live activity (audit log)</h2><div id="events"></div></section>
 <div style="display:grid;gap:16px;align-content:start">
 <section class="card"><h2>Waiting for your approval</h2><div id="pending" class="mute">Nothing waiting.</div></section>
-<section class="card"><h2>Listings</h2><div id="results" class="mute">No results yet.</div></section>
+<section class="card"><h2>Sandbox listings</h2><div id="results" class="mute">No results yet.</div></section>
+<section class="card"><h2>Public employer listings</h2><p class="mute">Read-only listings from the employer boards you configure. This is not a global job search.</p><button id="load-jobs" class="act go">Load public jobs</button><div id="public-jobs" class="mute" style="margin-top:10px">Not loaded.</div></section>
 </div></main>
 <script>
 const TOKEN="__TOKEN__";
@@ -76,6 +78,27 @@ function render(s){
     const g=s.summary.ground_truth; if(g){R.appendChild(el("p","mute","Sandbox ground truth: claimed == received → "+g.match+"; sensitive fields received → "+(g.sensitive_fields_received_by_portal.length||"none")+". Audit chain: "+(s.summary.audit_chain?s.summary.audit_chain[1]:"?")))}}
   else {R.className="mute";R.textContent="Results appear when the run finishes."}
 }
+async function loadPublicJobs(){
+  const box=$("public-jobs"),btn=$("load-jobs");btn.disabled=true;box.textContent="Loading configured employer boards…";
+  try{
+    const response=await fetch("/api/jobs"),data=await response.json();box.replaceChildren();
+    if(!response.ok){box.textContent=data.error||"Unable to load public jobs.";return}
+    if(!data.configured){box.textContent=data.setup||"No employer boards configured.";return}
+    box.appendChild(el("p","mute",data.jobs.length+" listings · "+data.sources.length+" boards checked · cached for up to 60 seconds"));
+    if(data.errors&&data.errors.length)data.errors.forEach(x=>box.appendChild(el("p","note",(x.source||"source")+" "+(x.board||"")+": "+x.error)));
+    data.jobs.forEach(job=>{
+      const card=el("div","job"),a=el("a","",job.title||"Untitled role");
+      a.href=job.apply_url;a.target="_blank";a.rel="noopener noreferrer";card.appendChild(a);
+      card.appendChild(el("small","",(job.company_board||"")+" · "+(job.source||"")+" · "+(job.location||"Location not specified")+" · "+(job.workplace_type||"")));
+      if(job.description)card.appendChild(el("p","",job.description.slice(0,260)+(job.description.length>260?"…":"")));
+      box.appendChild(card);
+    });
+    if(!data.jobs.length)box.appendChild(el("p","mute","No open listings were returned by the configured boards."));
+    box.appendChild(el("small","mute",data.coverage_note||""));
+  }catch(e){box.textContent="Could not load public jobs. Check the server and board configuration."}
+  finally{btn.disabled=false}
+}
+$("load-jobs").onclick=loadPublicJobs;
 async function refresh(){try{const r=await fetch("/api/state");render(await r.json())}catch(e){$("status").textContent="dashboard offline";$("status").className="pill bad"}}
 refresh();setInterval(refresh,1000);
 </script></body></html>"""

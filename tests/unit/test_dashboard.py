@@ -5,6 +5,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from unittest.mock import patch
 
 from jobpilot.dashboard.page import PAGE
 from jobpilot.dashboard.server import DashboardServer, compact_event
@@ -51,7 +52,7 @@ def test_nothing_is_served_without_the_secret(tmp_path):
     """The agent's browser can reach 127.0.0.1:<port>; without the secret it must get nothing."""
     dash, broker, kill = make(tmp_path)
     try:
-        for path in ("/", "/api/state", "/?t=wrong", "/api/anything"):
+        for path in ("/", "/api/state", "/api/jobs", "/?t=wrong", "/api/anything"):
             code, body, _ = http(dash, path, cookie=False)
             assert code == 403 and dash.token not in body, path
         assert http(dash, "/api/kill", {}, token=dash.token, cookie=False)[0] == 403      # token header alone is not enough
@@ -187,3 +188,58 @@ def test_kill_button_while_waiting_stops_the_run_and_sends_nothing(tmp_path):
         assert http(dash, "/api/kill", {}, token=dash.token)[0] == 200
     s = _drive(tmp_path, human)
     assert s["status"] == "killed" and s["ground_truth"]["portal_received"] == {}
+
+
+
+def test_public_ats_endpoint_requires_dashboard_cookie(tmp_path):
+    dash, _, _ = make(tmp_path)
+    try:
+        code, _, _ = http(dash, "/api/jobs", cookie=False)
+        assert code == 403
+    finally:
+        dash.stop()
+
+
+def test_public_ats_endpoint_returns_setup_when_no_boards_configured(tmp_path, monkeypatch):
+    monkeypatch.delenv("JOBPILOT_ATS_BOARDS", raising=False)
+    dash, _, _ = make(tmp_path)
+    try:
+        code, body, _ = http(dash, "/api/jobs")
+        data = json.loads(body)
+        assert code == 200
+        assert data["configured"] is False
+        assert data["jobs"] == []
+        assert "not a global job search" in data["coverage_note"]
+    finally:
+        dash.stop()
+
+
+def test_public_ats_endpoint_queries_configured_boards_and_caches(tmp_path, monkeypatch):
+    monkeypatch.setenv("JOBPILOT_ATS_BOARDS", '{"greenhouse":["acme"]}')
+    expected = {
+        "jobs": [{"source": "greenhouse", "title": "QA Engineer"}],
+        "sources": [{"source": "greenhouse", "board": "acme", "status": "ok", "count": "1"}],
+        "errors": [],
+        "coverage_note": "configured employer boards only",
+    }
+    dash, _, _ = make(tmp_path)
+    try:
+        with patch("jobpilot.dashboard.server.search_configured_boards", return_value=expected) as search:
+            code, body, _ = http(dash, "/api/jobs")
+            assert code == 200
+            assert json.loads(body)["jobs"][0]["title"] == "QA Engineer"
+            http(dash, "/api/jobs")
+            assert search.call_count == 1
+    finally:
+        dash.stop()
+
+
+def test_public_ats_endpoint_rejects_invalid_configuration(tmp_path, monkeypatch):
+    monkeypatch.setenv("JOBPILOT_ATS_BOARDS", '{"workday":["company"]}')
+    dash, _, _ = make(tmp_path)
+    try:
+        code, body, _ = http(dash, "/api/jobs")
+        assert code == 400
+        assert "only greenhouse, lever and ashby" in json.loads(body)["error"]
+    finally:
+        dash.stop()

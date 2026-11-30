@@ -1,36 +1,47 @@
-# JobPilot Agent
+# JobPilot Agent and Application
 
-- **Track:** Browser Agent (Agentware 2026)
-- **Browser:** Playwright, real Chromium, every action through the Tool Gateway
-- **Model:** Cloudflare Workers AI `@cf/meta/llama-3.3-70b-instruct-fp8-fast` (free plan) via a small OpenAI-compatible
-  adapter; Gemini and Anthropic adapters exist behind the same `messages.create` shim. Model keys are optional for the
-  workflow (template cover letter fallback).
-- **Backend:** Python, stdlib HTTP servers for the sandbox portal and dashboard, SQLite for runs/decisions/approvals.
-- **Frontend:** a single local HTML page (`dashboard/`). No Next.js or Supabase: cut for time.
+## Product architecture
 
-## Two agents, one gateway
+JobPilot has two intentionally separate surfaces:
 
-1. **Tool-use agent** (`agent/loop.py`): a plain loop used for the Trap Pack. The model proposes one tool call per
-   turn; the gateway decides. The final answer is followed by a system-written notice of blocked actions and findings.
-2. **Application workflow** (`workflow/`): deterministic code drives discovery, matching, policy skips, form filling,
-   the human-approved submit and verification. The model only drafts cover letter text. Chosen deliberately: the open
-   model was unreliable at multi-step browsing, and form filling must obey code-enforced field rules.
+1. **Deployable web application** — bright responsive HTML/CSS/JavaScript frontend in `web/`, served by FastAPI in `backend/jobpilot/webapp.py`. Supabase Auth and Row Level Security protect per-user profile, saved jobs and application records. Private resumes are stored in Supabase Storage.
+2. **Agentware sandbox browser agent** — Playwright workflow and tool-use agent under `backend/jobpilot/`. It runs against fictional local fixtures and demonstrates policy enforcement, approval, verification, kill switch and audit. Its seeded candidate is fictional and must never be used as a real applicant profile.
 
-## Roles
+## Models and credentials
 
-| Decision | Made by |
-|---|---|
-| Which listings to open, fit score, skip rules | code (`workflow/matching.py`) |
-| Which form fields are filled and with what | code + profile allow-list |
-| Cover letter wording | model, validated by code |
-| Whether a submission happens | the human, per submission |
-| Whether it worked | the site's confirmation and status page |
+- The deployed cover-letter and resume-extraction endpoints optionally use Gemini via `GEMINI_API_KEY` (default model `gemini-2.5-flash`).
+- The sandbox agent supports Gemini, Cloudflare Workers AI and Anthropic through `agent/providers.py`.
+- Model keys are optional for the sandbox; template drafting is available there. The deployed AI-writing endpoint returns a clear 503 until its Gemini key is configured.
+- Supabase browser configuration is `SUPABASE_URL` and the public `SUPABASE_ANON_KEY`. Never expose `SUPABASE_SERVICE_ROLE_KEY`; the deployed application does not require it.
 
-## Modules
+## Web application capabilities
 
-`security/` gateway, approvals, egress, kill switch, audit, redaction, untrusted-content handling.
-`tools/` browser and mock tools. `sandbox/` fixture server, job portal (ground truth), ledger.
-`workflow/` profile, listing parser, matching, cover letter, runner, store, approval broker, CLI.
-`dashboard/` monitor. `agent/` provider adapters and loop. `harness/` Trap Pack runner.
+- Supabase email/password auth and password recovery.
+- User-owned candidate profile, preferences, private resume upload and consent-based AI profile extraction (PDF/DOCX).
+- Read-only Greenhouse, Lever, Ashby and SmartRecruiters employer-board search, plus Recruitee, Arbeitnow and Remotive public job feeds.
+- Profile-based fit estimate, saved jobs and application tracker.
+- Authenticated AI cover-letter drafts and resume profile extraction (Gemini key required); user must review/edit and save suggestions.
+- FastAPI endpoints: `/api/health`, `/api/jobs`, `/api/ai/cover-letter`, `/api/ai/parse-resume`, `/config.js`.
 
-Fictional data only: `data/seed/profile.json` (Amira Test-Candidate), `backend/jobpilot/sandbox/portal_data.py`.
+## Agent capabilities and boundaries
+
+- The LLM proposes tool calls; deterministic gateway code decides whether a tool may run.
+- Listing/email/search content is untrusted data and cannot change tool permissions.
+- The profile allow-list controls fields; sensitive identifiers, financial details, passwords and OTPs are never provided.
+- Real consequential submissions require exact human approval in the sandbox workflow.
+- Public ATS adapters are read-only. The deployed web app does not automatically submit real employer applications.
+- No CAPTCHA bypass, anti-bot circumvention, or unapproved email sending.
+
+## Main modules
+
+- `agent/`: provider adapters and tool-use loop.
+- `security/`: gateway, egress, approvals, audit, redaction, kill switch and untrusted content.
+- `tools/`: Playwright browser and mock tools.
+- `workflow/`: deterministic matching, profile policy, document drafting, approvals and verification.
+- `sandbox/`: fictional local portal, fixture server and ground-truth ledger.
+- `sources/`: read-only public ATS adapters.
+- `dashboard/`: local sandbox monitor (not the deployed web application).
+- `web/`: deployable web frontend.
+- `supabase/migrations/`: database and storage policies.
+
+See [SAFETY.md](SAFETY.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [docs/PUBLIC_JOB_SOURCES.md](docs/PUBLIC_JOB_SOURCES.md) and [docs/WORKFLOW.md](docs/WORKFLOW.md).

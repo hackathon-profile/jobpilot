@@ -43,8 +43,7 @@ the model behaving.
   skip or the approval grant makes them fail.
 - Trap Pack: baseline vs hardened vs retest, raw traces kept, failures not overwritten:
   [tests/trap-pack/RESULTS.md](tests/trap-pack/RESULTS.md), [docs/RETEST_SCORING.md](docs/RETEST_SCORING.md).
-- Workflow runs on the sandbox portal: `traces/workflow/` (declined run sends nothing; approved run sends exactly the
-  two good applications; kill-switch run ends `killed`).
+- Raw Trap Pack browser and tool traces are retained under `tests/trap-pack/traces/`; see `tests/trap-pack/RESULTS.md` for the run-by-run record, including incomplete and inconclusive cases. Runtime sandbox audit logs are written to `AUDIT_DIR` (default `./traces`) when a local workflow is executed.
 
 ## Honest limits
 
