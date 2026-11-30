@@ -6,12 +6,12 @@ JobPilot is packaged as a **FastAPI + static frontend Docker service**. Render i
 
 Create a Supabase project, then:
 
-1. Open **SQL Editor** and run `supabase/migrations/202611300001_initial_jobpilot.sql`.
+1. Open **SQL Editor** and run all migrations in filename order: `202611300001_initial_jobpilot.sql`, `202611300002_gmail_connections.sql`, and `202611300003_job_history.sql`. The first creates user data and private resume storage, the second creates private Gmail connection storage, and the third enables durable discovery/history statuses.
 2. In **Project Settings → API**, copy the Project URL and public anon/publishable key.
 3. In **Authentication → URL Configuration**, set the deployed HTTPS URL as the Site URL and add it to Redirect URLs.
 4. Enable email/password sign-in. Configure SMTP before inviting external users if Supabase's default email limits are insufficient.
 
-The migration creates:
+The migrations create:
 - Per-user candidate profiles, saved jobs and application tracker rows protected by Row Level Security.
 - A private `candidate-resumes` storage bucket with per-user folder policies and a 10 MiB limit.
 
@@ -48,9 +48,9 @@ Use identifiers from the employer's public career page. These are not API keys. 
 - Private candidate profile and job preferences.
 - Private PDF/DOCX resume upload (10 MiB) with short-lived signed viewing links.
 - Consent-based AI resume extraction to editable profile suggestions; the user must apply and save suggestions manually.
-- Search configured Greenhouse, Lever and Ashby boards by keyword, location and workplace type.
+- Search configured public sources (Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, Arbeitnow and Remotive) by keyword, location and workplace type.
 - Profile-based fit estimate using target roles, skills and location. This is a transparent heuristic, not an AI score; salary is not currently parsed from every source.
-- Save jobs and maintain an application status tracker.
+- Save jobs and maintain durable application history, including discovered, skipped, CAPTCHA-stopped and failed statuses.
 - Authenticated Gemini cover-letter drafting and AI-assisted PDF/DOCX profile extraction when `GEMINI_API_KEY` is configured. Drafts and profile suggestions are review-only; nothing is automatically saved or submitted.
 - Responsive bright UI for desktop and mobile.
 
