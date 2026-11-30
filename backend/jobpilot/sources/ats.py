@@ -76,10 +76,9 @@ def _text(value: Any) -> str:
         value = value.get("content") or value.get("text") or ""
     if not isinstance(value, str):
         return ""
-    # Strip markup conservatively; this is display data, never instructions.
-    value = re.sub(r"<(script|style)\b[^>]*>.*?</\1>", " ", value, flags=re.I | re.S)
+    value = re.sub(r"<(script|style)\\b[^>]*>.*?</\\1>", " ", value, flags=re.I | re.S)
     value = re.sub(r"<[^>]+>", " ", value)
-    return re.sub(r"\s+", " ", unescape(value)).strip()[:12000]
+    return re.sub(r"\\s+", " ", unescape(value)).strip()[:12000]
 
 
 def _location(value: Any) -> str:
@@ -89,7 +88,6 @@ def _location(value: Any) -> str:
 
 
 def search_greenhouse(board: str) -> list[JobPosting]:
-    """Fetch active postings from one Greenhouse board token."""
     board = _board(board)
     url = f"https://boards-api.greenhouse.io/v1/boards/{urllib.parse.quote(board)}/jobs?content=true"
     payload = _get_json(url)
@@ -114,7 +112,6 @@ def search_greenhouse(board: str) -> list[JobPosting]:
 
 
 def search_lever(board: str) -> list[JobPosting]:
-    """Fetch active postings from one Lever site name."""
     board = _board(board)
     url = f"https://api.lever.co/v0/postings/{urllib.parse.quote(board)}?mode=json"
     payload = _get_json(url)
@@ -138,7 +135,6 @@ def search_lever(board: str) -> list[JobPosting]:
 
 
 def search_ashby(board: str) -> list[JobPosting]:
-    """Fetch active postings from one Ashby job board name."""
     board = _board(board)
     url = f"https://api.ashbyhq.com/posting-api/job-board/{urllib.parse.quote(board)}"
     payload = _get_json(url)
@@ -161,7 +157,6 @@ def search_ashby(board: str) -> list[JobPosting]:
     return out
 
 
-
 def search_smartrecruiters(company: str) -> list[JobPosting]:
     """Fetch public SmartRecruiters postings for one company identifier."""
     company = _board(company)
@@ -178,14 +173,17 @@ def search_smartrecruiters(company: str) -> list[JobPosting]:
         if not job_id:
             continue
         loc = row.get("location") or {}
-        location = ", ".join(str(loc.get(k) or "") for k in ("city", "region", "country")) if isinstance(loc, dict) else str(loc)
+        if isinstance(loc, dict):
+            location = ", ".join(str(loc.get(k) or "").strip() for k in ("city", "region", "country") if str(loc.get(k) or "").strip())
+        else:
+            location = str(loc).strip()
         apply_url = str(row.get("ref") or f"https://jobs.smartrecruiters.com/{company}/{job_id}")
         if not apply_url.startswith("https://"):
             continue
         department = row.get("department") or {}
         out.append(JobPosting(
             "smartrecruiters", job_id, company, str(row.get("name") or ""),
-            location.strip(", "), "", _text((row.get("jobAd") or {}).get("sections", {}).get("jobDescription", {}).get("text", "")),
+            location, "", _text((row.get("jobAd") or {}).get("sections", {}).get("jobDescription", {}).get("text", "")),
             apply_url, str(row.get("releasedDate") or ""),
             str(department.get("label") or "") if isinstance(department, dict) else str(department),
         ))
@@ -208,7 +206,7 @@ def search_recruitee(company: str) -> list[JobPosting]:
             continue
         loc = row.get("location") or {}
         if isinstance(loc, dict):
-            location = ", ".join(str(loc.get(k) or "") for k in ("city", "country")).strip(", ")
+            location = ", ".join(str(loc.get(k) or "").strip() for k in ("city", "country") if str(loc.get(k) or "").strip())
         else:
             location = str(loc)
         link = str(row.get("careers_url") or "")
@@ -226,7 +224,6 @@ def search_recruitee(company: str) -> list[JobPosting]:
 
 
 def search_arbeitnow(_: str = "all") -> list[JobPosting]:
-    """Fetch public listings from the Arbeitnow job-board API (global feed)."""
     payload = _get_json("https://www.arbeitnow.com/api/job-board-api")
     rows = payload.get("data", []) if isinstance(payload, dict) else None
     if not isinstance(rows, list):
@@ -250,7 +247,6 @@ def search_arbeitnow(_: str = "all") -> list[JobPosting]:
 
 
 def search_remotive(_: str = "all") -> list[JobPosting]:
-    """Fetch public remote listings from Remotive (global remote feed)."""
     payload = _get_json("https://remotive.com/api/remote-jobs?limit=100")
     rows = payload.get("jobs", []) if isinstance(payload, dict) else None
     if not isinstance(rows, list):
@@ -273,7 +269,6 @@ def search_remotive(_: str = "all") -> list[JobPosting]:
 
 
 def search_configured_boards(config: dict[str, list[str]]) -> dict[str, Any]:
-    """Query configured boards independently; one failing employer won't stop others."""
     adapters = {
         "greenhouse": search_greenhouse,
         "lever": search_lever,
