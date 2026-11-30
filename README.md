@@ -13,6 +13,8 @@ Built for Agentware 2026 — **Browser Agent** track. This repository contains a
 - Keyword, location and workplace-type filters; 60-second server cache.
 - Transparent profile-based fit estimate (target roles, skills and location).
 - Save jobs and track application status.
+- Profile-driven application agent: search configured boards using role, location and workplace filters; rank matches; deduplicate existing applications; and build a persistent one-by-one review queue.
+- Agent dashboard with queued, skipped and user-confirmed submitted states. The agent never claims an application was submitted just because an employer page was opened.
 - Authenticated Gemini cover-letter drafts when `GEMINI_API_KEY` is configured. Drafts are editable and require human review.
 - Responsive, bright desktop/mobile interface.
 
@@ -86,7 +88,8 @@ The `ask` mode requires an explicit human decision for each sandbox submission. 
 - Job descriptions and other external content are treated as untrusted data.
 - Sandbox submissions require exact, one-time human approval and independent confirmation.
 - Public ATS connectors are read-only.
-- Real employer applications are not submitted automatically. No CAPTCHA bypass or anti-bot circumvention.
+- The agent can search, filter, rank and queue jobs, but external employer applications remain user-submitted. Opening a listing never changes its status to applied.
+- Gmail OAuth is optional and separate from the application agent. Recruiter outreach is not available until the Google OAuth branding and sensitive-scope verification issues are resolved.
 - AI-generated documents may be wrong; candidates must review every factual claim before use.
 - The browser receives only Supabase public configuration. Never expose a service-role key.
 
@@ -98,7 +101,9 @@ See [SAFETY.md](SAFETY.md) and the retained [Trap Pack results](tests/trap-pack/
 - No OCR for scanned resumes, salary extraction across all boards, visa-sponsorship verification or global job index.
 - Fit estimate is heuristic, not an AI ranking.
 - AI resume extraction and cover-letter drafts require a Gemini key; relevant profile, job-description or resume text is sent to Google Gemini only after the user clicks the relevant AI action. Resume emails and links are redacted before extraction.
-- No Gmail integration, scheduled alerts or automatic real-world application submission. Other ATS platforms such as Workday, iCIMS, Taleo, Jobvite and Teamtailor require separate integration work or employer-specific access.
+- Gmail OAuth connect/disconnect is implemented as an optional integration, but recruiter outreach and sending are not enabled. Gmail verification is pending: the current Render subdomain is not owned by the project operator and the public homepage must be accessible without login. A custom domain, domain ownership verification, public product homepage, verified branding and Google sensitive-scope review are required before broad public Gmail access. Gmail is not required for the job-search agent.
+- The agent does not submit forms on external employer sites. It queues relevant jobs, opens official application pages and records a submission only after the user confirms. No CAPTCHA bypass, anti-bot circumvention or fabricated application status.
+- No scheduled background job scanning or automatic real-world application submission. Other ATS platforms such as Workday, iCIMS, Taleo, Jobvite and Teamtailor require separate integration work or employer-specific access.
 
 ## License
 
