@@ -82,7 +82,7 @@ def _cloudflare_generate(system: str, prompt: str, max_tokens: int) -> str:
         )
     except CloudflareError as exc:
         raise HTTPException(status_code=502, detail="Cloudflare Workers AI request failed.") from exc
-    result = "\\n".join(block.text for block in response.content if getattr(block, "type", "") == "text").strip()
+    result = "\n".join(block.text for block in response.content if getattr(block, "type", "") == "text").strip()
     if not result:
         raise HTTPException(status_code=502, detail="Cloudflare Workers AI returned an empty response.")
     return result
