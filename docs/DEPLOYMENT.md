@@ -37,10 +37,10 @@ The free Render plan may sleep after inactivity and cold-start on the next visit
 Set `JOBPILOT_ATS_BOARDS` to a JSON object of public employer board identifiers:
 
 ```json
-{"greenhouse":["company-board-token"],"lever":["company-site-name"],"ashby":["company-board-name"]}
+{"greenhouse":["company-board-token"],"lever":["company-site-name"],"ashby":["company-board-name"],"smartrecruiters":["company-id"],"recruitee":["company-subdomain"],"arbeitnow":["all"],"remotive":["all"]}
 ```
 
-Use identifiers from the employer's public career page. These are not API keys. Current integrations are read-only Greenhouse, Lever and Ashby public boards, up to 10 boards per source. Results are not a global job index and only include the employers you configure. A 60-second server cache avoids repeatedly querying the same boards.
+Use identifiers from the employer's public career page. These are not API keys. Current integrations are read-only Greenhouse, Lever, Ashby, SmartRecruiters and Recruitee employer boards, plus the public Arbeitnow and Remotive feeds. Configure up to 10 board identifiers per source. Global feeds are queried with their public feed identifiers. Results are not a global job index and only include the employers you configure. A 60-second server cache avoids repeatedly querying the same boards.
 
 ## Included product features
 
@@ -50,7 +50,8 @@ Use identifiers from the employer's public career page. These are not API keys. 
 - Consent-based AI resume extraction to editable profile suggestions; the user must apply and save suggestions manually.
 - Search configured public sources (Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, Arbeitnow and Remotive) by keyword, location and workplace type.
 - Profile-based fit estimate using target roles, skills and location. This is a transparent heuristic, not an AI score; salary is not currently parsed from every source.
-- Save jobs and maintain durable application history, including discovered, skipped, CAPTCHA-stopped and failed statuses.
+- Save jobs and maintain durable application history, including discovered, skipped, CAPTCHA-stopped and failed statuses. CAPTCHA is recorded as a stop state; it is never bypassed.
+- Gmail is disabled in the demo UI and marked Coming Soon; recruiter outreach and email sending are not available.
 - Authenticated Gemini cover-letter drafting and AI-assisted PDF/DOCX profile extraction when `GEMINI_API_KEY` is configured. Drafts and profile suggestions are review-only; nothing is automatically saved or submitted.
 - Responsive bright UI for desktop and mobile.
 
