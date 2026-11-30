@@ -26,7 +26,7 @@ Job coverage is limited to the employer boards configured by the operator. This 
 ```text
 web/ (HTML, CSS, JavaScript)
   └── FastAPI web host (backend/jobpilot/webapp.py)
-        ├── read-only ATS adapters (Greenhouse / Lever / Ashby)
+        ├── read-only ATS adapters (Greenhouse / Lever / Ashby / SmartRecruiters / Recruitee / Arbeitnow / Remotive)
         ├── authenticated Gemini cover-letter and resume-profile extraction endpoints
         └── Supabase Auth + RLS + private Storage (browser client)
 
@@ -102,7 +102,7 @@ See [SAFETY.md](SAFETY.md) and the retained [Trap Pack results](tests/trap-pack/
 - No OCR for scanned resumes, salary extraction across all boards, visa-sponsorship verification or global job index.
 - Fit estimate is heuristic, not an AI ranking.
 - AI resume extraction and cover-letter drafts require a Gemini key; relevant profile, job-description or resume text is sent to Google Gemini only after the user clicks the relevant AI action. Resume emails and links are redacted before extraction.
-- Gmail OAuth connect/disconnect is implemented as an optional integration using the `gmail.send` and `gmail.readonly` scopes, but recruiter outreach and message sending are not enabled (Coming soon). Google verification is pending: the current Render subdomain is not owned by the project operator and the homepage must be publicly viewable without login. Before broad public Gmail access, configure a custom domain, verify domain ownership, publish a public product homepage, verify branding and submit the sensitive-scope request for Google review. Gmail is not required for the job-search agent.
+- Gmail is disabled in the demo UI and clearly marked **Coming Soon**. Recruiter outreach and message sending are not available. Google verification for sensitive Gmail scopes remains pending; Gmail is not required for the job-search agent.
 - The agent does not submit forms on external employer sites. It queues relevant jobs, opens official application pages and records a submission only after the user confirms. No CAPTCHA bypass, anti-bot circumvention or fabricated application status.
 - The current web agent performs on-demand discovery only: there is not yet a persistent daily scheduler/Render Cron worker.
 - The current deployed agent does not automatically submit applications to real employer sites. Public ATS adapters are read-only; browser submission requires employer-specific adapters and policy checks. CAPTCHA is never bypassed. The sandbox Playwright workflow is separate and uses fictional local data.
